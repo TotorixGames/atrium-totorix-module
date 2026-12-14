@@ -41,7 +41,10 @@
 	import View from './components/View.svelte';
 </script>
 
-<Shell title="Chat">
+<Shell
+	title="Chat"
+	description="Der öffentliche Chat aller Server. Klick auf die Uhrzeit = Link auf genau diese Nachricht; „Log“ zeigt alles, was zu der Zeit sonst passiert ist."
+>
 	<View api="/chat">
 		{#snippet children(data: Row)}
 			<div class="mb-4 flex flex-wrap items-center gap-2">

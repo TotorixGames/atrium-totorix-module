@@ -8,7 +8,10 @@
 	import View from './components/View.svelte';
 </script>
 
-<Shell title="Strafen">
+<Shell
+	title="Strafen"
+	description="Alle Bans, Mutes, Warns und Kicks, neueste zuerst. „Nur aktive“ zeigt, was gerade noch gilt. Klick auf das Datum zeigt, was davor passiert ist."
+>
 	<View api="/punishments">
 		{#snippet children(data: Row)}
 			<div class="mb-4 flex gap-2 text-sm">

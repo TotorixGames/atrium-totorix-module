@@ -21,6 +21,9 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
 - **Gesamt-Log**: alles um einen Zeitpunkt auf einer Zeitachse – Chat, private Nachrichten (/msg, /r), Befehle,
   Login/Logout, Serverwechsel, Strafen, Konto-Buchungen, Rang-Änderungen, Belohnungen, Crates; filterbar nach Spieler und
   Quelle. Jede Zeitangabe im Modul ist anklickbar und springt dorthin (auf Spielerseiten gefiltert auf den Spieler).
+- **Für alle verständlich**: technische Werte (Shop-Gründe, LuckPerms-Befehle, Belohnungs-IDs, Status) erscheinen in
+  Klartext, jeder Bereich und Spieler-Reiter erklärt sich in einem Satz, die Seite **Hilfe** beschreibt typische
+  Support-Aufgaben und Begriffe. Der Schalter **Technische Details** zeigt zusätzlich die Rohwerte für Entwickler.
 - **Server**: Ränge mit Mitgliederzahl, Warps, Events, Steuerkasse, Geldmenge im Umlauf, LuckPerms-Log.
 - **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
   Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau

@@ -6,7 +6,10 @@
 	import View from './components/View.svelte';
 </script>
 
-<Shell title="Crates">
+<Shell
+	title="Crates"
+	description="Welche Crates wie oft geöffnet wurden, was zuletzt herauskam und wie viele Schlüssel noch im Umlauf sind."
+>
 	<View api="/crates">
 		{#snippet children(data: Row)}
 			{@const crates = Object.entries(

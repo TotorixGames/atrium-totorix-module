@@ -10,6 +10,7 @@ import { plain, readableItems } from './item';
 import { loadRecord } from './records';
 import { search } from './search';
 import { ipOf } from './ip';
+import { bundlesOf } from './bundles';
 import { SOURCES, timeline, type Source } from './log';
 import { v7time } from './chat';
 import { PAGE, pageOf, slice } from './paging';
@@ -504,6 +505,7 @@ export async function playerTransactions(id: string, url: Q) {
 	let run = current - total;
 	const points = buckets.map((b) => ({ t: b.t as Date, v: (run += b.d), n: b.n as number }));
 	const page = slice(rows);
+	const bundles = await bundlesOf(page.rows.map((r) => r.reason));
 	return {
 		c,
 		label: cur.label,
@@ -517,7 +519,11 @@ export async function playerTransactions(id: string, url: Q) {
 		u,
 		p,
 		hasMore: page.hasMore,
-		rows: page.rows.map((r) => ({ ...r, after: current - r.later }))
+		rows: page.rows.map((r) => ({
+			...r,
+			after: current - r.later,
+			bundle: bundles[r.reason ?? ''] ?? null
+		}))
 	};
 }
 

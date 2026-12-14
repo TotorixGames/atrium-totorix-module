@@ -18,7 +18,10 @@
 	import View from './components/View.svelte';
 </script>
 
-<Shell title="Spieler">
+<Shell
+	title="Spieler"
+	description="Alle Spieler. Name anklicken für das Profil; die Balken zeigen, an welchen Tagen jemand gespielt hat (dunkler = länger)."
+>
 	<View api="/players">
 		{#snippet children(data: Row)}
 			<div class="mb-4 flex flex-wrap items-center gap-3">

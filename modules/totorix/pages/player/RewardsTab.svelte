@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bundleText, grantStatusText } from '../../shared/explain';
+	import Human from '../components/Human.svelte';
 	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { recHref } from '../../shared/format';
@@ -69,7 +71,7 @@
 				<table class="data">
 					<thead
 						><tr
-							><th>Zeit</th><th>Bundle</th><th>Rev</th><th>Inhalt</th><th>Status</th><th>Grant</th
+							><th>Zeit</th><th>Wofür</th><th>Rev</th><th>Inhalt</th><th>Status</th><th>Grant</th
 							></tr
 						></thead
 					>
@@ -79,7 +81,7 @@
 								<td><When v={g.claimed_at} player={player.id} /></td>
 								<td
 									>{#if g.bundle_id}<a class="link" href={recHref('bundle', g.bundle_id)}
-											>{g.bundle_id}</a
+											><Human text={bundleText(g.bundle_id)} raw={g.bundle_id} /></a
 										>{:else}{g.reason}{/if}</td
 								>
 								<td>{g.revision}</td>
@@ -87,7 +89,8 @@
 								<td
 									class={g.status === 'APPLIED'
 										? 'text-muted-foreground'
-										: 'text-amber-600 dark:text-amber-400'}>{g.status}</td
+										: 'text-amber-600 dark:text-amber-400'}
+									title={g.status}>{grantStatusText(g.status)}</td
 								>
 								<td class="font-mono text-xs"
 									><a class="link" href={recHref('grant', g.grant_id)}>{g.grant_id.slice(0, 8)}…</a

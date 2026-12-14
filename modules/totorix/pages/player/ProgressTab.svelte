@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dailyText } from '../../shared/explain';
 	import type { Row } from '../api';
 	import { dt, num, duration } from '../../shared/format';
 	import Fields from '../components/Fields.svelte';
@@ -92,7 +93,7 @@
 				'Daily-Logins (letzte 30)',
 				data.dailyHistory?.map((d: Row) => ({
 					Tag: dt(d.date).split(',')[0],
-					Ergebnis: d.daily_result,
+					Ergebnis: dailyText(d.daily_result),
 					Belohnung: d.reward
 				})) ?? null,
 				true

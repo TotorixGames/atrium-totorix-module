@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { dev } from '../devmode.svelte';
+	import { lpText, saveCauseText } from '../../shared/explain';
+	import Human from '../components/Human.svelte';
 	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { BASE, dt, playerHref, recHref } from '../../shared/format';
@@ -134,7 +137,8 @@
 								rows={data.lpActed.map((a: Row) => ({
 									Zeit: lpTime(a.time),
 									Von: a.actor_name,
-									Aktion: a.action
+									Aktion: lpText(a.action),
+									...(dev.on ? { Roh: a.action } : {})
 								}))}
 							/>
 						</div>
@@ -182,7 +186,7 @@
 													>({a.type === 'G' ? 'Gruppe' : a.type})</span
 												>{/if}</td
 										>
-										<td class="font-mono text-xs">{a.action}</td>
+										<td><Human text={lpText(a.action)} raw={a.action} /></td>
 									</tr>
 								{/each}
 							</tbody>
@@ -228,7 +232,7 @@
 							<DataTable
 								rows={data.snapshots.map((s: Row) => ({
 									Zeit: s.timestamp,
-									Anlass: s.save_cause,
+									Anlass: saveCauseText(s.save_cause),
 									Angepinnt: s.pinned,
 									Größe: `${Math.round(s.bytes / 1024)} KB`
 								}))}

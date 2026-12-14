@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { endReasonText } from '../../shared/explain';
+	import Human from '../components/Human.svelte';
 	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { duration, recHref } from '../../shared/format';
@@ -53,7 +55,9 @@
 									></td
 								>
 								<td>{s.protocol_version}</td>
-								<td class="text-xs text-muted-foreground">{s.end_reason ?? ''}</td>
+								<td class="text-xs text-muted-foreground"
+									><Human text={endReasonText(s.end_reason)} raw={s.end_reason} /></td
+								>
 							</tr>
 						{/each}
 					</tbody>

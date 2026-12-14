@@ -5,6 +5,7 @@
 	import { API, headUrl, playerHref } from '../shared/format';
 	import Shell from './components/Shell.svelte';
 	import View from './components/View.svelte';
+	import Human from './components/Human.svelte';
 
 	const time = new Intl.DateTimeFormat('de-DE', {
 		hour: '2-digit',
@@ -166,8 +167,9 @@
 							</span>
 						{:else}<span class="w-40 shrink-0"></span>{/if}
 						<span class="min-w-0 break-words whitespace-pre-wrap"
-							>{#if e.href}<a class="hover:underline" href={e.href}>{e.text}</a
-								>{:else}{e.text}{/if}</span
+							>{#if e.href}<a class="hover:underline" href={e.href}
+									><Human text={e.text} raw={e.raw} /></a
+								>{:else}<Human text={e.text} raw={e.raw} />{/if}</span
 						>
 					</div>
 				{:else}

@@ -8,7 +8,7 @@
 
 <Shell
 	title="Totorix"
-	description="Suche oben nimmt Namen, UUIDs und jede andere ID – auch Strg+K in Atrium findet Spieler."
+	description="Was gerade auf dem Server los ist. Spieler finden: Name oben ins Suchfeld (oder Strg+K). Neu hier? Unter „Hilfe“ steht, was wo zu finden ist."
 >
 	<View api="/overview">
 		{#snippet children(data: Row)}

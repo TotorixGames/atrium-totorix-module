@@ -13,6 +13,7 @@ export default {
 		crates: () => import('./pages/CratesPage.svelte'),
 		server: () => import('./pages/ServerPage.svelte'),
 		log: () => import('./pages/LogPage.svelte'),
+		help: () => import('./pages/HelpPage.svelte'),
 		punishments: () => import('./pages/PunishmentsPage.svelte'),
 		search: () => import('./pages/SearchPage.svelte'),
 		r: () => import('./pages/RecordPage.svelte')

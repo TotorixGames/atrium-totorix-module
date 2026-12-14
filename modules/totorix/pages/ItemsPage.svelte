@@ -25,7 +25,10 @@
 	import View from './components/View.svelte';
 </script>
 
-<Shell title="Item-Preise">
+<Shell
+	title="Item-Preise"
+	description="Kauf- und Verkaufspreise im Server-Shop sowie die meistverkauften Items der letzten 7 Tage."
+>
 	<View api="/items">
 		{#snippet children(data: Row)}
 			{@const cats = catsOf(data.items)}

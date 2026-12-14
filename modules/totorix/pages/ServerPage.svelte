@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { lpText } from '../shared/explain';
+	import Human from './components/Human.svelte';
 	import When from './components/When.svelte';
 	import type { Row } from './api';
 	import { num, playerHref } from '../shared/format';
@@ -92,7 +94,7 @@
 													>({a.type === 'G' ? 'Gruppe' : 'Track'})</span
 												>{/if}</td
 										>
-										<td class="font-mono text-xs">{a.action}</td>
+										<td><Human text={lpText(a.action)} raw={a.action} /></td>
 									</tr>
 								{/each}
 							</tbody>

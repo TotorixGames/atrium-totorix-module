@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { reasonText } from '../../shared/explain';
+	import Human from '../components/Human.svelte';
 	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { dt, num } from '../../shared/format';
 	import LineChart from '../components/LineChart.svelte';
-	import Linkified from '../components/Linkified.svelte';
 	import Pager from '../components/Pager.svelte';
 	import { goto } from '$app/navigation';
 	let { player }: { player: Row } = $props();
@@ -106,12 +107,12 @@
 											</div>{/if}
 									</td>
 									<td class="text-right tabular-nums text-foreground/80">{num(r.after)}</td>
-									<td class="font-mono text-xs break-all">
+									<td class="text-sm break-words">
 										{#if r.n > 1}<span
 												class="mr-1 rounded bg-muted px-1.5 py-0.5 font-sans font-semibold text-foreground"
 												>{r.n}×</span
 											>{/if}
-										<Linkified text={r.reason ?? ''} />
+										<Human text={reasonText(r.reason, r.bundle)} raw={r.reason} />
 									</td>
 									<td class="text-xs whitespace-nowrap text-muted-foreground"
 										>{r.n > 1 ? `${r.v_to}–${r.v_from}` : r.v_to}</td
@@ -134,10 +135,11 @@
 					<tbody>
 						{#each data.top as t (t.reason)}
 							<tr>
-								<td class="font-mono text-xs break-all"
+								<td class="text-sm break-words"
 									><a
 										class="hover:underline"
-										href="?c={data.c}{bucket}&q={encodeURIComponent(t.reason ?? '')}">{t.reason}</a
+										href="?c={data.c}{bucket}&q={encodeURIComponent(t.reason ?? '')}"
+										title={t.reason}>{reasonText(t.reason)}</a
 									></td
 								>
 								<td class="text-right text-xs text-muted-foreground">{t.n}×</td>

@@ -6,6 +6,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { BASE, searchHref } from '../../shared/format';
 	import HoverCard from './HoverCard.svelte';
+	import { Switch } from '$lib/components/ui/switch';
+	import { dev, setDev } from '../devmode.svelte';
 
 	let { title, description, children }: { title: string; description?: string; children: Snippet } =
 		$props();
@@ -18,7 +20,8 @@
 		{ label: 'Strafen', href: `${BASE}/punishments`, icon: 'shield' },
 		{ label: 'Crates', href: `${BASE}/crates`, icon: 'box' },
 		{ label: 'Item-Preise', href: `${BASE}/items`, icon: 'shopping-basket' },
-		{ label: 'Server', href: `${BASE}/server`, icon: 'globe' }
+		{ label: 'Server', href: `${BASE}/server`, icon: 'globe' },
+		{ label: 'Hilfe', href: `${BASE}/help`, icon: 'file-text' }
 	];
 	let q = $state('');
 </script>
@@ -26,6 +29,13 @@
 <PageTitle {title} />
 <PageHeader {title} {description}>
 	{#snippet actions()}
+		<label
+			class="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground"
+			title="Zeigt zusätzlich Rohwerte, IDs und Tabellen-Namen (für Entwickler)"
+		>
+			<Switch size="sm" checked={dev.on} onCheckedChange={setDev} />
+			Technische Details
+		</label>
 		<form
 			class="w-80 max-w-full"
 			onsubmit={(e) => {

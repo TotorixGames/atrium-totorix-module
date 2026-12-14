@@ -1,8 +1,10 @@
 // Gesamt-Log: alle Ereignisse aus beiden Datenbanken auf einer Zeitachse um einen Zeitpunkt.
 import { plugin, agora } from '../db';
 import { namesOf } from './names';
+import { bundlesOf } from './bundles';
 import { v7time } from './chat';
 import { BASE, playerHref, recHref } from '../shared/format';
+import { bundleText, endReasonText, grantStatusText, lpText, reasonText } from '../shared/explain';
 
 export type LogEntry = {
 	key: string;
@@ -11,6 +13,8 @@ export type LogEntry = {
 	player: string | null;
 	name?: string | null;
 	text: string;
+	/** Rohwert für Entwickler, wenn text übersetzt ist */
+	raw?: string | null;
 	href: string | null;
 };
 
@@ -118,7 +122,7 @@ async function sessions(o: Opts): Promise<LogEntry[]> {
 		player: r.player_id,
 		text: r.login
 			? `Login über ${r.hostname ?? '?'} · ${r.ip_address ?? ''} · Protokoll ${r.protocol_version ?? '?'}`
-			: `Logout${r.end_reason ? ` (${r.end_reason})` : ''}`,
+			: `Logout${r.end_reason ? ` (${endReasonText(r.end_reason)})` : ''}`,
 		href: recHref('session', r.session_id)
 	}));
 }
@@ -155,12 +159,14 @@ async function money(o: Opts): Promise<LogEntry[]> {
 		q('eco_rep_logs', 'Reputation'),
 		q('abilities_skillpoints_logs', 'Skillpunkte')
 	]);
+	const bundles = await bundlesOf(parts.flat().map((r) => r.reason));
 	return parts.flat().map((r) => ({
 		key: `m${r.cur}${r.uuid}${r.version}`,
 		at: r.created_at,
 		src: 'money',
 		player: r.uuid,
-		text: `${r.relative_change > 0 ? '+' : ''}${r.relative_change.toLocaleString('de-DE')} ${r.cur} · ${r.reason ?? ''}`,
+		text: `${r.relative_change > 0 ? '+' : ''}${r.relative_change.toLocaleString('de-DE')} ${r.cur} · ${reasonText(r.reason, bundles[r.reason])}`,
+		raw: r.reason,
 		href: playerHref(r.uuid, 'transactions')
 	}));
 }
@@ -177,7 +183,8 @@ async function perms(o: Opts): Promise<LogEntry[]> {
 		at: new Date(Number(r.time) * 1000),
 		src: 'perms',
 		player: r.type === 'U' && /^[0-9a-f-]{36}$/.test(r.acted_uuid) ? r.acted_uuid : null,
-		text: `${r.actor_name} → ${r.acted_name}${r.type === 'G' ? ' (Gruppe)' : ''}: ${r.action}`,
+		text: `${r.actor_name} → ${r.acted_name}${r.type === 'G' ? ' (Gruppe)' : ''}: ${lpText(r.action)}`,
+		raw: r.action,
 		href: null
 	}));
 }
@@ -193,7 +200,8 @@ async function rewards(o: Opts): Promise<LogEntry[]> {
 		at: r.at,
 		src: 'reward',
 		player: r.player_id,
-		text: `${r.bundle_id ?? r.reason ?? 'Belohnung'} (${r.status})`,
+		text: `${r.bundle_id ? bundleText(r.bundle_id) : (r.reason ?? 'Belohnung')} (${grantStatusText(r.status)})`,
+		raw: r.bundle_id,
 		href: recHref('grant', r.grant_id)
 	}));
 }

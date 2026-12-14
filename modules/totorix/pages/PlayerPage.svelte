@@ -18,18 +18,65 @@
 
 	let { params }: ModulePageProps = $props();
 
-	const TABS: [string, string, Component<{ player: Row }>][] = [
-		['', 'Übersicht', OverviewTab],
-		['moderation', 'Moderation', ModerationTab],
-		['connections', 'Verbindungen', ConnectionsTab],
-		['progress', 'Fortschritt', ProgressTab],
-		['sessions', 'Sessions', SessionsTab],
-		['transactions', 'Transaktionen', TransactionsTab],
-		['rewards', 'Belohnungen', RewardsTab],
-		['records', 'Records', RecordsTab],
-		['audit', 'Audit', AuditTab]
+	// [Pfad, Name, Inhalt, Erklärung in einem Satz]
+	const TABS: [string, string, Component<{ player: Row }>, string][] = [
+		[
+			'',
+			'Übersicht',
+			OverviewTab,
+			'Das Wichtigste auf einen Blick: wie viel und wann der Spieler spielt, letzte Logins, Strafen, Käufe.'
+		],
+		[
+			'moderation',
+			'Moderation',
+			ModerationTab,
+			'Für Team-Entscheidungen: Strafen, Rang-Änderungen, Rechte, eigene Chat-Nachrichten und Inventar-Sicherungen.'
+		],
+		[
+			'connections',
+			'Verbindungen',
+			ConnectionsTab,
+			'Von wo sich der Spieler verbindet. „Accounts mit gleicher IP“ hilft beim Erkennen von Zweitaccounts (Vorsicht: Geschwister/WLAN).'
+		],
+		[
+			'progress',
+			'Fortschritt',
+			ProgressTab,
+			'Spielfortschritt: Level, Skills, Achievements, Daily-Logins, Homes, Shops.'
+		],
+		[
+			'sessions',
+			'Sessions',
+			SessionsTab,
+			'Jeder einzelne Login mit Dauer, Server und Grund des Verlassens.'
+		],
+		[
+			'transactions',
+			'Transaktionen',
+			TransactionsTab,
+			'Jede Änderung an Coins, Gems, Reputation und Skillpunkten – woher Geld kam und wohin es ging.'
+		],
+		[
+			'rewards',
+			'Belohnungen',
+			RewardsTab,
+			'Was der Spieler bekommen hat: Crate-Inhalte, Gutscheine, Tebex-Käufe, Daily- und Achievement-Belohnungen.'
+		],
+		[
+			'records',
+			'Rohdaten',
+			RecordsTab,
+			'Für Entwickler: gespeicherte Pantheon-Datensätze des Spielers, unverändert.'
+		],
+		[
+			'audit',
+			'Aktionen (technisch)',
+			AuditTab,
+			'Für Entwickler: jede protokollierte Aktion (Chat, Befehle, Joins …) mit Position. Lesbarer ist das Log.'
+		]
 	];
-	const Tab = $derived(TABS.find(([k]) => k === (params.tab ?? ''))?.[2] ?? OverviewTab);
+	const current = $derived(TABS.find(([k]) => k === (params.tab ?? '')) ?? TABS[0]!);
+	const Tab = $derived(current[2]);
 	const BAL = [
 		['coins', 'Coins'],
 		['gems', 'Gems'],
@@ -110,12 +157,13 @@
 				</div>
 			</div>
 
-			<div class="mb-6">
+			<div class="mb-2">
 				<LinkTabs
 					label="Spielerbereiche"
 					tabs={TABS.map(([k, label]) => ({ label, href: playerHref(data.id, k) }))}
 				/>
 			</div>
+			<p class="mb-5 text-sm text-muted-foreground">{current[3]}</p>
 			<Tab player={data} />
 		{/snippet}
 	</View>
