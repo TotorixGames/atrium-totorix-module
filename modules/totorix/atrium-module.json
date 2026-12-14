@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"id": "totorix",
+	"name": "Totorix",
+	"description": "Admin-Dashboard für den Totorix-Server (nur lesend): Spieler mit Profil, Aktivität, Verbindungen und Fortschritt, Transaktionen, Belohnungen, Chat, Crates, Item-Preise und Strafen. Die Verbindungen zu Plugin- und Agora-Datenbank werden in den Moduleinstellungen hinterlegt.",
+	"version": "1.0.0",
+	"core": ">=2.0.0-0 <3.0.0",
+	"dependencies": {},
+	"optionalDependencies": {},
+	"permissions": ["totorix.dashboard.view", "totorix.settings.manage"],
+	"npm": {
+		"postgres": "4.3.0"
+	}
+}

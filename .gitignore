@@ -1,0 +1,10 @@
+node_modules
+modules/node_modules
+modules/package.json
+modules/package-lock.json
+.data
+/test-results
+/playwright-report
+.idea/
+.env
+*.local.json

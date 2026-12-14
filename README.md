@@ -1,0 +1,48 @@
+# Atrium Totorix (`totorix`)
+
+Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium): das Totorix-Admin-Dashboard
+(vorher eigenständig in [`TotorixGames/admin-dashboard`](https://github.com/TotorixGames/admin-dashboard)), **nur lesend**
+über Plugin-DB und Agora-DB.
+
+## Inhalt
+
+- **Übersicht**: online, aktiv (24h), neue Spieler, aktive Strafen, letzte Strafen, Crates & Tebex
+- **Spieler-Explorer**: Suche, Sortierung, Rang, Spielzeit, Coins, Aktivitätsstreifen, Markierung aktiver Strafen
+- **Spieler** mit Kopfzeile (Status, Spielzeit, Erster Join, Zuletzt, alle Kontostände) und Reitern:
+  - *Übersicht*: Kurzprofil (Spielzeit 7/30 Tage, aktive Tage, Sessions, Ø Session, Lieblingsserver, IPs, Tebex-Summe),
+    Skin, frühere Namen, Accounts mit gleicher IP, Aktivitätskalender, Wochentag × Stunde, Strafen, Tebex-Bestellungen
+  - *Verbindungen*: mögliche Zweitaccounts (geteilte IPs, aktive Strafen), IP-Adressen mit Anzahl Accounts, Hostnames,
+    Client-Versionen, gesperrte Adressen
+  - *Fortschritt*: Steckbrief (EXP, Level, Daily-Streak, Steuern …), Skills, Gempass, Events, Achievements, Daily-Logins,
+    Verkäufe, Homes, Streetshop, Bug-Zertifikate
+  - *Sessions*, *Transaktionen* (Verlauf mit Klick auf Buckets), *Belohnungen*, *Records*, *Audit*
+- **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
+  Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau
+- Spieler und IDs sind auch über die **Atrium-Suche (Strg+K)** zu finden.
+
+Blöcke aus Tabellen, die eine Instanz nicht hat, zeigen „Nicht verfügbar“ statt die Seite abzubrechen.
+
+## Einrichtung
+
+1. Administration → Module → **Installieren** → Link auf dieses Repo (`…/tree/<commit>/modules`) → `totorix` aktivieren.
+2. **Einstellungen → Module → Totorix**: beide Connection-Strings eintragen (werden verschlüsselt gespeichert):
+   - Plugin-DB: `postgres://dashboard_ro:…@plugin-db:5432/prod`
+   - Agora-DB: `postgres://dashboard_ro:…@agora-db:5432/agora`
+
+   Änderungen greifen beim nächsten Seitenaufruf, ohne Neustart.
+3. Rollen das Recht **`totorix.dashboard.view`** geben (enthält IP-Adressen!). `totorix.settings.manage` erlaubt das
+   Ändern der Verbindungen.
+
+Verbindungen laufen mit `default_transaction_read_only=on` und `statement_timeout=8s`. Trotzdem empfohlen: eigener
+DB-User nur mit `SELECT`. Skin-Bilder (mineatar.io, laby.net) lädt der Atrium-Server, weil die CSP keine fremden Bilder erlaubt.
+
+## Entwickeln
+
+```bash
+git clone --recurse-submodules <url> && cd atrium-totorix-module
+npm run setup        # Core-Abhängigkeiten, node_modules-Link, Paket `postgres`
+npm run check        # Typprüfung (Core + Modul)
+npm run lint && npm test && npm run build
+```
+
+Core aktualisieren: `git -C .core fetch --tags && git -C .core checkout <tag>`, dann `npm run setup -- --force`.
