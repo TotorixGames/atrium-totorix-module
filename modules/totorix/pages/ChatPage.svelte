@@ -45,7 +45,6 @@
 	<View api="/chat">
 		{#snippet children(data: Row)}
 			<div class="mb-4 flex flex-wrap items-center gap-2">
-				<h1 class="mr-4 text-2xl font-semibold">Chat</h1>
 				<a
 					href={link({ server: null })}
 					class="rounded-md border px-2 py-1 text-sm {data.server

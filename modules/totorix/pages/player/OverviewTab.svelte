@@ -156,9 +156,14 @@
 
 		<div class="mt-6 flex flex-col gap-6">
 			<div class="rounded-xl border bg-card">
-				<h2 class="px-5 py-4 font-semibold">
-					Strafen <span class="font-normal text-muted-foreground">({data.punishments.length})</span>
-				</h2>
+				<div class="flex items-baseline justify-between px-5 py-4">
+					<h2 class="font-semibold">
+						Strafen <span class="font-normal text-muted-foreground"
+							>({data.punishments.length})</span
+						>
+					</h2>
+					<a class="link text-sm" href={playerHref(player.id, 'moderation')}>Moderation →</a>
+				</div>
 				<DataTable
 					rows={data.punishments.map((p: Row) => ({
 						'#': p.id,

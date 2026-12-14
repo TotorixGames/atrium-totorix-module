@@ -47,6 +47,9 @@ export const endpoints: AnyApiEndpoint[] = [
 	view('/chat', 'Chat-Verlauf (before/after/at, server, events)', v.chat),
 	view('/crates', 'Crates: Verteilung, letzte Openings, offene Schlüssel', () => v.crates()),
 	view('/items', 'Item-Preise, Verzauberungen, Meistverkauft', () => v.items()),
+	view('/server', 'Server: Ränge, Warps, Events, Steuern, Geldmenge, LuckPerms-Log', () =>
+		v.server()
+	),
 	view('/punishments', 'Strafen (active, p)', v.punishments),
 	view('/search', 'Suche über alle IDs (q, all)', v.searchPage),
 	view('/search/hits', 'Suchtreffer (q)', (q) => search((q.get('q') ?? '').slice(0, 2000))),
@@ -63,6 +66,9 @@ export const endpoints: AnyApiEndpoint[] = [
 		'/progress',
 		'Spieler: Level, Skills, Achievements, Gempass, Daily, Events, Homes',
 		(id) => v.playerProgress(id)
+	),
+	playerView('/moderation', 'Spieler: Strafen, LuckPerms, Chat, Snapshots', (id) =>
+		v.playerModeration(id)
 	),
 	playerView('/sessions', 'Spieler: Sessions (p)', v.playerSessions),
 	playerView('/transactions', 'Spieler: Transaktionen (c, q, u, b, p)', v.playerTransactions),

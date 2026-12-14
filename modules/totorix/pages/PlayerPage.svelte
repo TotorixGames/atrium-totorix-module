@@ -14,11 +14,13 @@
 	import RewardsTab from './player/RewardsTab.svelte';
 	import RecordsTab from './player/RecordsTab.svelte';
 	import AuditTab from './player/AuditTab.svelte';
+	import ModerationTab from './player/ModerationTab.svelte';
 
 	let { params }: ModulePageProps = $props();
 
 	const TABS: [string, string, Component<{ player: Row }>][] = [
 		['', 'Übersicht', OverviewTab],
+		['moderation', 'Moderation', ModerationTab],
 		['connections', 'Verbindungen', ConnectionsTab],
 		['progress', 'Fortschritt', ProgressTab],
 		['sessions', 'Sessions', SessionsTab],

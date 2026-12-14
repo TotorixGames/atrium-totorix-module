@@ -11,11 +11,14 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
 - **Spieler** mit Kopfzeile (Status, Spielzeit, Erster Join, Zuletzt, alle Kontostände) und Reitern:
   - *Übersicht*: Kurzprofil (Spielzeit 7/30 Tage, aktive Tage, Sessions, Ø Session, Lieblingsserver, IPs, Tebex-Summe),
     Skin, frühere Namen, Accounts mit gleicher IP, Aktivitätskalender, Wochentag × Stunde, Strafen, Tebex-Bestellungen
+  - *Moderation*: erhaltene und vergebene Strafen, LuckPerms-Rang-/Rechte-Verlauf und direkte Rechte (mit Ablauf),
+    Chat-Nachrichten des Spielers, HuskSync-Inventar-Snapshots.
   - *Verbindungen*: mögliche Zweitaccounts (geteilte IPs, aktive Strafen), IP-Adressen mit Anzahl Accounts, Hostnames,
     Client-Versionen, gesperrte Adressen
   - *Fortschritt*: Steckbrief (EXP, Level, Daily-Streak, Steuern …), Skills, Gempass, Events, Achievements, Daily-Logins,
     Verkäufe, Homes, Streetshop, Bug-Zertifikate
   - *Sessions*, *Transaktionen* (Verlauf mit Klick auf Buckets), *Belohnungen*, *Records*, *Audit*
+- **Server**: Ränge mit Mitgliederzahl, Warps, Events, Steuerkasse, Geldmenge im Umlauf, LuckPerms-Log.
 - **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
   Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau
 - Spieler und IDs sind auch über die **Atrium-Suche (Strg+K)** zu finden.

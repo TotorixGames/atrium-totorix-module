@@ -16,7 +16,8 @@
 		{ label: 'Chat', href: `${BASE}/chat`, icon: 'mail' },
 		{ label: 'Strafen', href: `${BASE}/punishments`, icon: 'shield' },
 		{ label: 'Crates', href: `${BASE}/crates`, icon: 'box' },
-		{ label: 'Item-Preise', href: `${BASE}/items`, icon: 'shopping-basket' }
+		{ label: 'Item-Preise', href: `${BASE}/items`, icon: 'shopping-basket' },
+		{ label: 'Server', href: `${BASE}/server`, icon: 'globe' }
 	];
 	let q = $state('');
 </script>

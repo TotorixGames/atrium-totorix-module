@@ -121,6 +121,14 @@
 				})) ?? null
 			)}
 			{@render block(
+				'Zähler (Plots, Homes …)',
+				data.counters?.map((c: Row) => ({
+					Zähler: c.counter_id,
+					Wert: c.value,
+					Aktualisiert: c.updated_at
+				})) ?? null
+			)}
+			{@render block(
 				'Bug-Zertifikate',
 				data.certificates?.map((c: Row) => ({
 					Edition: c.edition,

@@ -9,6 +9,8 @@ import { chatLines } from './chat';
 import { plain, readableItems } from './item';
 import { loadRecord } from './records';
 import { search } from './search';
+import { ipOf } from './ip';
+import { v7time } from './chat';
 import { PAGE, pageOf, slice } from './paging';
 
 type Q = URLSearchParams;
@@ -236,7 +238,13 @@ export async function playerConnections(id: string) {
 			plugin`select address, updated from totorix_ban_addresses where uuid = ${id} order by updated desc`
 		)
 	]);
-	return { ips, alts, hosts, versions, banned };
+	return {
+		ips,
+		alts,
+		hosts,
+		versions,
+		banned: banned?.map((b) => ({ address: ipOf(b.address), updated: b.updated })) ?? null
+	};
 }
 
 export async function playerProgress(id: string) {
@@ -255,7 +263,9 @@ export async function playerProgress(id: string) {
 		certificates,
 		sales,
 		[tax],
-		bandit
+		bandit,
+		extra,
+		counters
 	] = await Promise.all([
 		plugin`select
 				(select totorix_exp from progression_player where player_id = ${id}) as "Totorix-EXP",
@@ -301,14 +311,24 @@ export async function playerProgress(id: string) {
 		safe(
 			plugin`select sum(tax_amount)::float8 as total, count(*)::int as n from economy_tax_transactions where player_uuid = ${id}`
 		).then((r) => r ?? [null]),
-		safe(plugin`select purchases from bandit_players where uuid = ${id}`)
+		safe(plugin`select purchases from bandit_players where uuid = ${id}`),
+		safe(plugin`select
+				(select count(*)::int from achievements_objective_completions where player_id = ${id}) as "Ziele abgeschlossen",
+				(select string_agg(emoji_id, ', ' order by emoji_id) from foundation_emoji_favorites where player_uuid = ${id}) as "Emoji-Favoriten",
+				(select coin_slots || ' Coin / ' || gem_slots || ' Gem' from streetshop_profile where player_id = ${id}) as "Streetshop-Slots",
+				(select credited_coins || ' gutgeschrieben, ' || owed_coins || ' offen, ' || sales || ' Verkäufe' from streetshop_earnings where owner_id = ${id}) as "Streetshop-Einnahmen"`),
+		safe(
+			plugin`select counter_id, value, updated_at from rewards_counters where player_id = ${id} order by counter_id`
+		)
 	]);
 	return {
 		info: {
 			...info,
 			'Steuern gezahlt': tax?.n ? `${tax.total} (${tax.n} Buchungen)` : null,
-			'Bandit-Käufe': bandit?.[0]?.purchases ?? null
+			'Bandit-Käufe': bandit?.[0]?.purchases ?? null,
+			...extra?.[0]
 		},
+		counters,
 		skills,
 		achievements,
 		achievementProgress,
@@ -322,6 +342,84 @@ export async function playerProgress(id: string) {
 		shops,
 		certificates,
 		sales
+	};
+}
+
+/** Moderation: Strafen (erhalten/vergeben), LuckPerms-Verlauf und -Rechte, Chat, Inventar-Snapshots. */
+export async function playerModeration(id: string) {
+	const [received, issued, lpActed, lpActor, permissions, chat, snapshots] = await Promise.all([
+		plugin`select p.id, p.type, p.reason, p.operator, p.operator_name, p.scope, p.start_time, p.end_time, p.revoked_at,
+				exists (select 1 from totorix_active_punishments a where a.punishment_id = p.id and (a.end_time is null or a.end_time > now())) as aktiv
+			from totorix_punishments p where p.victim_uuid = ${id} order by p.start_time desc`,
+		plugin`select id, type, victim_uuid, victim_name, reason, start_time, end_time, revoked_at
+			from totorix_punishments where operator = ${id} order by start_time desc limit 200`,
+		safe(
+			plugin`select time, actor_uuid, actor_name, action from luckperms_actions where acted_uuid = ${id} order by id desc limit 200`
+		),
+		safe(
+			plugin`select time, type, acted_uuid, acted_name, action from luckperms_actions where actor_uuid = ${id} order by id desc limit 200`
+		),
+		safe(plugin`select permission, value, server, world, expiry, contexts from luckperms_user_permissions
+			where uuid = ${id} order by permission not like 'group.%', permission`),
+		safe(agora`select id, server, with_data->>'text' as text from pantheon_audit
+			where player = ${id} and action = 'pantheon:chat' order by id desc limit 200`),
+		safe(plugin`select timestamp, save_cause, pinned, length(data)::int as bytes from husksync_user_data
+			where player_uuid = ${id} order by timestamp desc limit 100`)
+	]);
+	return {
+		received,
+		issued,
+		lpActed,
+		lpActor,
+		permissions,
+		chat: chat?.map((c) => ({ ...c, at: v7time(c.id) })) ?? null,
+		snapshots
+	};
+}
+
+/** Server-weite Daten: Ränge, Warps, Events, Steuerkasse, Geldmenge, LuckPerms-Log. */
+export async function server() {
+	const [groups, warps, events, tax, [money], log] = await Promise.all([
+		safe(plugin`select g.name,
+				(select count(*)::int from luckperms_players p where p.primary_group = g.name) as primary,
+				(select count(distinct uuid)::int from luckperms_user_permissions u where u.permission = 'group.' || g.name and u.value) as members,
+				(select count(*)::int from luckperms_group_permissions gp where gp.name = g.name) as permissions
+			from luckperms_groups g order by 3 desc, 1`),
+		safe(plugin`select * from essentials_server_warps order by 1`),
+		safe(
+			plugin`select module_key, title, enabled, start_at, end_at, finalized_at from events_competition order by start_at desc`
+		),
+		safe(plugin`select balance, (select count(*)::int from economy_tax_transactions) as buchungen,
+				(select sum(tax_amount)::float8 from economy_tax_transactions where created_at > now() - interval '7 days') as woche, updated_at
+			from economy_tax_account`),
+		plugin`select
+			(select sum(balance)::float8 from economy_balances) as coins,
+			(select sum(balance)::float8 from eco_gems_balances) as gems,
+			(select sum(balance)::float8 from eco_rep_balances) as rep,
+			(select sum(balance)::float8 from abilities_skillpoints_balances) as sp`,
+		safe(
+			plugin`select id, time, actor_uuid, actor_name, type, acted_uuid, acted_name, action from luckperms_actions order by id desc limit 200`
+		)
+	]);
+	return {
+		groups,
+		// location = "server;welt;x;y;z;yaw;pitch", Anzeigename mit MiniMessage-Tags
+		warps:
+			warps?.map((w) => {
+				const [srv, world, x, y, z] = String(w.location).split(';');
+				return {
+					Name: w.name,
+					Anzeige: w.display_name?.replace(/<[^>]*>/g, '') ?? null,
+					Recht: w.permission,
+					Server: srv,
+					Welt: world,
+					Position: [x, y, z].map((n) => Math.round(Number(n))).join(' / ')
+				};
+			}) ?? null,
+		events,
+		tax,
+		money,
+		log
 	};
 }
 

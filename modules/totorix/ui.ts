@@ -11,6 +11,7 @@ export default {
 		chat: () => import('./pages/ChatPage.svelte'),
 		items: () => import('./pages/ItemsPage.svelte'),
 		crates: () => import('./pages/CratesPage.svelte'),
+		server: () => import('./pages/ServerPage.svelte'),
 		punishments: () => import('./pages/PunishmentsPage.svelte'),
 		search: () => import('./pages/SearchPage.svelte'),
 		r: () => import('./pages/RecordPage.svelte')
