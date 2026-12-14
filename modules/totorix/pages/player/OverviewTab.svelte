@@ -31,9 +31,7 @@
 		{@const s = data.summary}
 		{@const daily = data.activity.daily}
 		<div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-			{#each [['Letzte 7 Tage', mins(lastDays(data.activity.days, daily, 7))], ['Letzte 30 Tage', mins(lastDays(data.activity.days, daily, 30))], ['Aktive Tage (1 J.)', num(Object.keys(daily).length)], ['Sessions', num(s.sessions)], ['Ø Session', duration(s.avg_ms)], ['Lieblingsserver', s.servers[0]?.server_name ?? '–'], ['Verschiedene IPs', num(s.ips)], ['Tebex', s.tebex ? Object.entries(s.tebex.totals)
-								.map(([c, v]) => `${num(v as number)} ${c}`)
-								.join(' · ') || '–' : '–']] as [label, v] (label)}
+			{#each [['Letzte 7 Tage', mins(lastDays(data.activity.days, daily, 7))], ['Letzte 30 Tage', mins(lastDays(data.activity.days, daily, 30))], ['Aktive Tage (1 J.)', num(Object.keys(daily).length)], ['Sessions', num(s.sessions)], ['Ø Session', duration(s.avg_ms)], ['Lieblingsserver', s.servers[0]?.server_name ?? '–'], ['Verschiedene IPs', num(s.ips)], ['Tebex-Bestellungen', s.tebex ? [num(s.tebex.orders.length), ...Object.entries(s.tebex.totals).map(([c, v]) => `${num(v as number)} ${c}`)].join(' · ') : '–']] as [label, v] (label)}
 				<div class="rounded-xl border bg-card px-4 py-3">
 					<div class="text-xs text-muted-foreground">{label}</div>
 					<div class="truncate font-semibold tabular-nums" title={String(v)}>{v}</div>
@@ -156,7 +154,7 @@
 			</div>
 		</div>
 
-		<div class="mt-6 grid gap-6 lg:grid-cols-2">
+		<div class="mt-6 flex flex-col gap-6">
 			<div class="rounded-xl border bg-card">
 				<h2 class="px-5 py-4 font-semibold">
 					Strafen <span class="font-normal text-muted-foreground">({data.punishments.length})</span>
@@ -180,7 +178,8 @@
 						<table class="data">
 							<thead
 								><tr
-									><th>Bestellung</th><th>Datum</th><th>Status</th><th class="text-right">Betrag</th
+									><th>Bestellung</th><th>Datum</th><th>Produkte</th><th class="text-right"
+										>Betrag</th
 									></tr
 								></thead
 							>
@@ -194,7 +193,7 @@
 											></td
 										>
 										<td class="text-xs whitespace-nowrap">{o.date ? dt(o.date) : '–'}</td>
-										<td class="text-xs text-muted-foreground">{o.status ?? ''}</td>
+										<td class="text-xs">{o.products ?? '–'}</td>
 										<td class="text-right tabular-nums"
 											>{o.amount != null ? `${num(o.amount)} ${o.currency ?? ''}` : '–'}</td
 										>

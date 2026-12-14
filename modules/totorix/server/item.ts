@@ -56,7 +56,7 @@ function readNbt(buf: Buffer) {
 
 // Text-Component (String, {text, extra}, Liste) → Klartext.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Text-Component ist frei strukturiert
-const plain = (c: any): string =>
+export const plain = (c: any): string =>
 	c == null
 		? ''
 		: typeof c === 'string'

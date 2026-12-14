@@ -6,7 +6,7 @@ import { dayKeys } from '../shared/days';
 import { groupsOf } from './groups';
 import { dailyMinutes, hourMatrix } from './activity';
 import { chatLines } from './chat';
-import { readableItems } from './item';
+import { plain, readableItems } from './item';
 import { loadRecord } from './records';
 import { search } from './search';
 import { PAGE, pageOf, slice } from './paging';
@@ -182,10 +182,13 @@ async function tebexOrders(id: string) {
 			amount: number | null;
 			currency: string | null;
 			status: string | null;
+			products: string | null;
 		}[]
 	>`
 		select o.id, r.raw->>'date' as date, (r.raw #>> '{subject,price,amount}')::numeric as amount,
-			r.raw #>> '{subject,price,currency}' as currency, r.raw #>> '{subject,status,id}' as status
+			r.raw #>> '{subject,price,currency}' as currency, r.raw #>> '{subject,status,id}' as status,
+			(select string_agg((p->>'name') || coalesce(' ×' || nullif(p->>'quantity', '1'), ''), ', ')
+			 from jsonb_array_elements(case when jsonb_typeof(r.raw #> '{subject,products}') = 'array' then r.raw #> '{subject,products}' else '[]' end) p) as products
 		from pantheon_doc o, lateral (select case when o.data->>'raw' like '{%' then (o.data->>'raw')::jsonb end as raw) r
 		where o.store = 'pantebex:orders' and o.id in (
 			select data->>'transaction_id' from pantheon_doc where store = 'pantebex:delivery_attempts' and data->>'player' = ${id})
@@ -193,8 +196,18 @@ async function tebexOrders(id: string) {
 	const totals: Record<string, number> = {};
 	for (const r of rows)
 		if (r.amount != null) totals[r.currency ?? '?'] = (totals[r.currency ?? '?'] ?? 0) + r.amount;
+	// Webhooks enthalten nicht immer einen Preis (dann nur Anzahl und Produkte).
 	return { orders: rows, totals };
 }
+
+const rewardText = (v: unknown) => {
+	if (typeof v !== 'string' || !v.startsWith('{')) return v;
+	try {
+		return plain(JSON.parse(v));
+	} catch {
+		return v;
+	}
+};
 
 /** Andere Accounts, die sich über dieselbe IP verbunden haben (Zweitaccounts, Geschwister, öffentliches WLAN). */
 async function altAccounts(id: string, limit: number) {
@@ -302,7 +315,8 @@ export async function playerProgress(id: string) {
 		gempass,
 		gempassClaims,
 		daily: daily?.[0] ?? null,
-		dailyHistory,
+		// Belohnung ist eine Text-Component (JSON) → Klartext, z. B. „379 Coins“
+		dailyHistory: dailyHistory?.map((d) => ({ ...d, reward: rewardText(d.reward) })) ?? null,
 		events,
 		homes,
 		shops,
