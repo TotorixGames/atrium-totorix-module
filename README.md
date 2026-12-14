@@ -18,6 +18,9 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
   - *Fortschritt*: Steckbrief (EXP, Level, Daily-Streak, Steuern …), Skills, Gempass, Events, Achievements, Daily-Logins,
     Verkäufe, Homes, Streetshop, Bug-Zertifikate
   - *Sessions*, *Transaktionen* (Verlauf mit Klick auf Buckets), *Belohnungen*, *Records*, *Audit*
+- **Gesamt-Log**: alles um einen Zeitpunkt auf einer Zeitachse – Chat, private Nachrichten (/msg, /r), Befehle,
+  Login/Logout, Serverwechsel, Strafen, Konto-Buchungen, Rang-Änderungen, Belohnungen, Crates; filterbar nach Spieler und
+  Quelle. Jede Zeitangabe im Modul ist anklickbar und springt dorthin (auf Spielerseiten gefiltert auf den Spieler).
 - **Server**: Ränge mit Mitgliederzahl, Warps, Events, Steuerkasse, Geldmenge im Umlauf, LuckPerms-Log.
 - **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
   Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau

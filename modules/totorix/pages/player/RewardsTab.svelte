@@ -1,6 +1,7 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
-	import { dt, recHref } from '../../shared/format';
+	import { recHref } from '../../shared/format';
 	import Pager from '../components/Pager.svelte';
 	import DataTable from '../components/DataTable.svelte';
 	import OpeningsTable from '../components/OpeningsTable.svelte';
@@ -75,7 +76,7 @@
 					<tbody>
 						{#each data.rows as g (g.grant_id)}
 							<tr>
-								<td class="whitespace-nowrap">{dt(g.claimed_at)}</td>
+								<td><When v={g.claimed_at} player={player.id} /></td>
 								<td
 									>{#if g.bundle_id}<a class="link" href={recHref('bundle', g.bundle_id)}
 											>{g.bundle_id}</a

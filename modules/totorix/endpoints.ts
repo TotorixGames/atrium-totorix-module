@@ -50,6 +50,7 @@ export const endpoints: AnyApiEndpoint[] = [
 	view('/server', 'Server: Ränge, Warps, Events, Steuern, Geldmenge, LuckPerms-Log', () =>
 		v.server()
 	),
+	view('/log', 'Gesamt-Log um einen Zeitpunkt (t, player, src)', v.log),
 	view('/punishments', 'Strafen (active, p)', v.punishments),
 	view('/search', 'Suche über alle IDs (q, all)', v.searchPage),
 	view('/search/hits', 'Suchtreffer (q)', (q) => search((q.get('q') ?? '').slice(0, 2000))),

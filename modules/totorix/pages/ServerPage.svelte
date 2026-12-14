@@ -1,6 +1,7 @@
 <script lang="ts">
+	import When from './components/When.svelte';
 	import type { Row } from './api';
-	import { dt, num, playerHref } from '../shared/format';
+	import { num, playerHref } from '../shared/format';
 	import DataTable from './components/DataTable.svelte';
 	import Shell from './components/Shell.svelte';
 	import View from './components/View.svelte';
@@ -75,7 +76,7 @@
 							<tbody>
 								{#each data.log as a (a.id)}
 									<tr>
-										<td class="whitespace-nowrap">{dt(new Date(a.time * 1000))}</td>
+										<td><When v={a.time * 1000} /></td>
 										<td
 											>{#if /^[0-9a-f-]{36}$/.test(a.actor_uuid) && !a.actor_uuid.startsWith('00000000')}<a
 													class="link"

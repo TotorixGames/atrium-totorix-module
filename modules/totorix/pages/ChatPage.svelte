@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Row } from './api';
-	import { headUrl, playerHref, API } from '../shared/format';
+	import { headUrl, playerHref, API, logHref } from '../shared/format';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 
@@ -92,6 +92,11 @@
 							href={link({ at: l.id })}
 							class="shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums hover:text-foreground"
 							title="Hierhin springen (Link teilbar)">{time.format(l.at)}</a
+						>
+						<a
+							href={logHref(l.at)}
+							class="shrink-0 pt-0.5 font-sans text-[11px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground"
+							title="Gesamt-Log um diesen Zeitpunkt">Log</a
 						>
 						<span
 							class="w-24 shrink-0 truncate pt-0.5 font-sans text-[11px] text-muted-foreground/70"

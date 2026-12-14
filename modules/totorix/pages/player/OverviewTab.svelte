@@ -1,4 +1,5 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import {
 		bustUrl,
@@ -78,7 +79,7 @@
 							class="flex items-center justify-between border-t border-border/60 px-5 py-2.5 hover:bg-muted/60"
 						>
 							<div>
-								<div class="text-sm">{dt(x.session_start)}</div>
+								<div class="text-sm"><When v={x.session_start} player={player.id} /></div>
 								<div class="text-xs text-muted-foreground">
 									#{x.session_id} · {x.hostname ?? '–'} · v{x.protocol_version}
 								</div>

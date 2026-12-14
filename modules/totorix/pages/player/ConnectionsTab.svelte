@@ -1,6 +1,7 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
-	import { dt, num, headUrl, playerHref, recHref, API } from '../../shared/format';
+	import { num, headUrl, playerHref, recHref, API } from '../../shared/format';
 	import View from '../components/View.svelte';
 
 	let { player }: { player: Row } = $props();
@@ -48,7 +49,7 @@
 										</a>
 									</td>
 									<td class="text-right tabular-nums">{a.shared_ips}</td>
-									<td class="text-xs whitespace-nowrap">{dt(a.last)}</td>
+									<td class="text-xs"><When v={a.last} player={a.player_id} /></td>
 									<td class="text-xs"
 										>{#if a.punished}<span class="text-destructive">aktive Strafe</span>{/if}</td
 									>
@@ -89,8 +90,8 @@
 											? 'font-semibold text-amber-600 dark:text-amber-400'
 											: ''}">{ip.accounts}</td
 									>
-									<td class="text-xs whitespace-nowrap">{dt(ip.first)}</td>
-									<td class="text-xs whitespace-nowrap">{dt(ip.last)}</td>
+									<td class="text-xs"><When v={ip.first} player={player.id} /></td>
+									<td class="text-xs"><When v={ip.last} player={player.id} /></td>
 								</tr>
 							{/each}
 						</tbody>
@@ -109,7 +110,7 @@
 							<tr
 								><td class="font-mono text-xs">{h.hostname}</td><td class="text-right tabular-nums"
 									>{num(h.sessions)}</td
-								><td class="text-xs whitespace-nowrap">{dt(h.last)}</td></tr
+								><td class="text-xs"><When v={h.last} player={player.id} /></td></tr
 							>
 						{/each}
 					</tbody>
@@ -129,7 +130,7 @@
 								<tr
 									><td>{v.protocol_version ?? '–'}</td><td class="text-right tabular-nums"
 										>{num(v.sessions)}</td
-									><td class="text-xs whitespace-nowrap">{dt(v.last)}</td></tr
+									><td class="text-xs"><When v={v.last} player={player.id} /></td></tr
 								>
 							{/each}
 						</tbody>
@@ -141,8 +142,8 @@
 						<table class="data">
 							<tbody>
 								{#each data.banned as b (b.address)}<tr
-										><td class="font-mono text-xs">{b.address}</td><td
-											class="text-xs whitespace-nowrap">{dt(b.updated)}</td
+										><td class="font-mono text-xs">{b.address}</td><td class="text-xs"
+											><When v={b.updated} player={player.id} /></td
 										></tr
 									>{/each}
 							</tbody>

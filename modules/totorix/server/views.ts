@@ -10,6 +10,7 @@ import { plain, readableItems } from './item';
 import { loadRecord } from './records';
 import { search } from './search';
 import { ipOf } from './ip';
+import { SOURCES, timeline, type Source } from './log';
 import { v7time } from './chat';
 import { PAGE, pageOf, slice } from './paging';
 
@@ -634,6 +635,25 @@ export async function punishments(q: Q) {
 		where ${!active} or exists (select 1 from totorix_active_punishments a where a.punishment_id = p.id and (a.end_time is null or a.end_time > now()))
 		order by p.start_time desc limit ${PAGE + 1} offset ${p * PAGE}`;
 	return { p, active, ...slice(rows) };
+}
+
+/** Gesamt-Log um Zeitpunkt t (ISO oder Epoch-Millis, Standard jetzt), optional nur ein Spieler und bestimmte Quellen. */
+export async function log(q: Q) {
+	const raw = q.get('t');
+	const t = raw ? new Date(/^\d+$/.test(raw) ? Number(raw) : raw) : new Date();
+	if (isNaN(+t)) fail(errors.badRequest('Ungültiger Zeitpunkt t'));
+	const player = q.get('player') ? playerId(q.get('player')!) : null;
+	const all = Object.keys(SOURCES) as Source[];
+	const picked = (q.get('src') ?? '').split(',').filter((s): s is Source => s in SOURCES);
+	const srcs = new Set(picked.length ? picked : all);
+	const res = await timeline(t, player, srcs);
+	return {
+		t,
+		player,
+		sources: SOURCES,
+		active: [...srcs],
+		...res
+	};
 }
 
 /** Suchseite; `redirect`, wenn die Eingabe eindeutig ist (außer mit `all`). */

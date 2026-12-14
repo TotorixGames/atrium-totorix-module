@@ -1,4 +1,5 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { dt, num } from '../../shared/format';
 	import LineChart from '../components/LineChart.svelte';
@@ -87,7 +88,7 @@
 							{#each data.rows as r (r.v_to)}
 								<tr>
 									<td class="whitespace-nowrap">
-										{dt(r.t_to)}
+										<When v={r.t_to} player={player.id} />
 										{#if r.n > 1 && dt(r.t_from) !== dt(r.t_to)}<div
 												class="text-xs text-muted-foreground"
 											>

@@ -1,6 +1,7 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
-	import { dt, duration, recHref } from '../../shared/format';
+	import { duration, recHref } from '../../shared/format';
 	import Pager from '../components/Pager.svelte';
 	let { player }: { player: Row } = $props();
 	import View from '../components/View.svelte';
@@ -34,7 +35,7 @@
 						{#each data.rows as s (s.session_id)}
 							<tr>
 								<td><a class="link" href={recHref('session', s.session_id)}>{s.session_id}</a></td>
-								<td class="whitespace-nowrap">{dt(s.session_start)}</td>
+								<td><When v={s.session_start} player={player.id} /></td>
 								<td>{s.session_end ? duration(+s.session_end - +s.session_start) : 'aktiv'}</td>
 								<td>{duration(s.afk_duration_millis)}</td>
 								<td class="text-xs text-muted-foreground">{s.servers ?? '–'}</td>

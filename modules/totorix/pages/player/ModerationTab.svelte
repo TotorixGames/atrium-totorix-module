@@ -1,4 +1,5 @@
 <script lang="ts">
+	import When from '../components/When.svelte';
 	import type { Row } from '../api';
 	import { BASE, dt, playerHref, recHref } from '../../shared/format';
 	import DataTable from '../components/DataTable.svelte';
@@ -67,7 +68,7 @@
 												>{:else}<span class="text-muted-foreground">Konsole</span>{/if}</td
 										>
 										<td class="text-xs text-muted-foreground">{r.scope ?? ''}</td>
-										<td class="whitespace-nowrap">{dt(r.start_time)}</td>
+										<td><When v={r.start_time} player={player.id} /></td>
 										<td class="whitespace-nowrap">{r.end_time ? dt(r.end_time) : 'permanent'}</td>
 										<td class="text-xs"
 											>{#if r.revoked_at}<span class="text-muted-foreground"
@@ -108,7 +109,7 @@
 												>{:else}IP{/if}</td
 										>
 										<td>{r.reason}</td>
-										<td class="whitespace-nowrap">{dt(r.start_time)}</td>
+										<td><When v={r.start_time} player={player.id} /></td>
 										<td class="whitespace-nowrap"
 											>{r.revoked_at ? 'aufgehoben' : r.end_time ? dt(r.end_time) : 'permanent'}</td
 										>
@@ -171,7 +172,7 @@
 							<tbody>
 								{#each data.lpActor as a, i (i)}
 									<tr>
-										<td class="whitespace-nowrap">{dt(lpTime(a.time))}</td>
+										<td><When v={lpTime(a.time)} player={player.id} /></td>
 										<td
 											>{#if a.type === 'U' && /^[0-9a-f-]{36}$/.test(a.acted_uuid)}<a
 													class="link"

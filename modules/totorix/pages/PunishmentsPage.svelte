@@ -1,4 +1,5 @@
 <script lang="ts">
+	import When from './components/When.svelte';
 	import type { Row } from './api';
 	import { dt, playerHref, recHref } from '../shared/format';
 	import Pager from './components/Pager.svelte';
@@ -46,7 +47,7 @@
 									>
 									<td class="text-sm">{r.reason}</td>
 									<td class="text-muted-foreground">{r.operator_name ?? 'Konsole'}</td>
-									<td class="whitespace-nowrap">{dt(r.start_time)}</td>
+									<td><When v={r.start_time} player={r.victim_uuid} /></td>
 									<td class="whitespace-nowrap">{r.end_time ? dt(r.end_time) : 'permanent'}</td>
 									<td class="text-xs"
 										>{#if r.revoked_at}<span class="text-muted-foreground">aufgehoben</span

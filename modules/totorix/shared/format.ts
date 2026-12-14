@@ -47,6 +47,9 @@ export const API = `/api/v1${BASE}`;
 export const playerHref = (id: string, tab = '') => `${BASE}/players/${id}${tab ? '/' + tab : ''}`;
 export const recHref = (kind: string, ...id: (string | number)[]) =>
 	`${BASE}/r?k=${kind}&id=${encodeURIComponent(id.join('/'))}`;
+/** Gesamt-Log um einen Zeitpunkt, optional auf einen Spieler gefiltert. */
+export const logHref = (t: Date | string | number, player?: string | null) =>
+	`${BASE}/log?t=${encodeURIComponent(toDate(t)?.toISOString() ?? '')}${player ? `&player=${player}` : ''}`;
 export const searchHref = (q: string) => `${BASE}/search?q=${encodeURIComponent(q)}`;
 export const headUrl = (id: string, scale = 8) => `${API}/skin/face/${id}?scale=${scale}`;
 export const bustUrl = (id: string) => `${API}/skin/bust/${id}`;

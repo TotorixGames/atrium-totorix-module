@@ -14,6 +14,7 @@
 		{ label: 'Übersicht', href: BASE, icon: 'layout-dashboard' },
 		{ label: 'Spieler', href: `${BASE}/players`, icon: 'users' },
 		{ label: 'Chat', href: `${BASE}/chat`, icon: 'mail' },
+		{ label: 'Log', href: `${BASE}/log`, icon: 'history' },
 		{ label: 'Strafen', href: `${BASE}/punishments`, icon: 'shield' },
 		{ label: 'Crates', href: `${BASE}/crates`, icon: 'box' },
 		{ label: 'Item-Preise', href: `${BASE}/items`, icon: 'shopping-basket' },
