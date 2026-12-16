@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 import { type AnyApiEndpoint, defineEndpoint, errors } from '$lib/sdk/server';
 import { connect, PERM } from './db';
@@ -89,6 +90,26 @@ const websiteEndpoints: AnyApiEndpoint[] = [
 		w.websitePrices()
 	),
 	website('/events', 'Website: Server-Events (aktiv/geplant/vergangen)', () => w.websiteEvents()),
+	website(
+		'/session',
+		'Website: Accounts dieser IP aus den letzten 24 h (ip; „Bist du das?“)',
+		(q) => {
+			const ip = q.get('ip') ?? '';
+			return isIP(ip)
+				? w.websiteSession(ip)
+				: Promise.reject(errors.validation([{ path: ['ip'], message: 'IPv4- oder IPv6-Adresse' }]));
+		}
+	),
+	defineEndpoint({
+		method: 'GET',
+		path: '/website/player/:name',
+		summary: 'Website: Spielerprofil (UUID, Rang, Spielzeit, Coins) oder null',
+		tags,
+		permission: PERM.website,
+		params: z.object({ name: z.string().regex(/^[A-Za-z0-9_]{1,16}$/) }),
+		rateLimit: { limit: 600, windowSec: 60 },
+		handler: async ({ params }) => (await connect(), w.websitePlayer(params.name))
+	}),
 	defineEndpoint({
 		method: 'GET',
 		path: '/website/skin/:kind/:id',

@@ -1,7 +1,10 @@
 // Öffentliche Daten für die Website (Recht/Scope `totorix.website.read`). Nur Kennzahlen und Felder, die ohnehin
 // im Spiel sichtbar sind: keine IPs, kein Chat, keine Strafen, keine Online-Namen (Vanish ist in der DB nicht
-// erkennbar, eine Namensliste würde unsichtbare Teammitglieder verraten).
+// erkennbar, eine Namensliste würde unsichtbare Teammitglieder verraten). Eine IP darf als Frage hereinkommen
+// (`websiteSession`), aber nie in einer Antwort stehen.
 import { plugin } from '../db';
+import { groupsOf } from './groups';
+import { ipForms } from './ip';
 
 // Zusatzdaten aus Tabellen, die nicht jede Instanz hat: ein Fehler liefert eine leere Liste.
 const safe = <T>(p: Promise<T>): Promise<T | null> =>
@@ -122,4 +125,50 @@ export async function websiteEvents() {
 			(r.start_at?.getTime() ?? 0) <= now &&
 			(!r.end_at || r.end_at.getTime() > now)
 	}));
+}
+
+/**
+ * Profil eines Spielers für den Shop: UUID, aktueller LuckPerms-Rang (höchstes Gewicht zuerst), Spielzeit, Coins.
+ * `null`, wenn der Name nie auf dem Server war. Groß-/Kleinschreibung egal, bei Namensdoppeln zählt der zuletzt aktive.
+ */
+export async function websitePlayer(name: string) {
+	const [o] = await plugin<
+		{
+			uuid: string;
+			name: string;
+			first_seen: string;
+			playtime_millis: string;
+			coins: number | null;
+		}[]
+	>`select o.player_id as uuid, o.name, o.first_seen, o.playtime_millis,
+			(select balance::float8 from economy_balances where uuid = o.player_id) as coins
+		from player_srv_offline_players o where lower(o.name) = lower(${name})
+		order by o.last_seen desc limit 1`;
+	if (!o) return null;
+	const groups = (await groupsOf([o.uuid])).get(o.uuid) ?? [];
+	return {
+		uuid: o.uuid,
+		name: o.name,
+		rank: groups[0]?.name ?? null,
+		groups: groups.map((g) => g.name),
+		firstSeen: new Date(Number(o.first_seen)).toISOString(),
+		playtimeHours: Math.round((Number(o.playtime_millis) / 3_600_000) * 10) / 10,
+		coins: o.coins === null ? null : Math.round(o.coins * 100) / 100
+	};
+}
+
+/** Mehr Accounts als hier von einer IP in 24 h: geteilter Anschluss (CGNAT, WLAN), dann keine Vorschläge. */
+const SESSION_MAX_ACCOUNTS = 3;
+
+/**
+ * „Bist du das?“: Accounts, die in den letzten 24 h von dieser IP gespielt haben, zuletzt aktiver zuerst.
+ * Leer, wenn es mehr als `SESSION_MAX_ACCOUNTS` sind: Dann teilen sich Fremde die Adresse und Namen blieben besser verborgen.
+ */
+export async function websiteSession(ip: string) {
+	const rows = await plugin<{ uuid: string; name: string }[]>`
+		select o.player_id as uuid, o.name
+		from player_srv_player_sessions s join player_srv_offline_players o on o.player_id = s.player_id
+		where s.ip_address = any(${ipForms(ip)}) and s.session_start > now() - interval '24 hours'
+		group by o.player_id, o.name order by max(s.session_start) desc limit ${SESSION_MAX_ACCOUNTS + 1}`;
+	return { players: rows.length > SESSION_MAX_ACCOUNTS ? [] : rows };
 }
