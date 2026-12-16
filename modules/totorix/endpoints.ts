@@ -1,15 +1,23 @@
 import { z } from 'zod';
-import { type AnyApiEndpoint, defineEndpoint } from '$lib/sdk/server';
+import { type AnyApiEndpoint, defineEndpoint, errors } from '$lib/sdk/server';
 import { connect, PERM } from './db';
 import * as v from './server/views';
 import { preview } from './server/preview';
 import { search } from './server/search';
 import { skin } from './server/skin';
+import * as w from './server/website';
 
 const tags = ['Modul: totorix'];
-const query = z.record(z.string(), z.string());
+// Beliebige Query-Parameter (die Seiten lesen sie selbst). `z.looseObject` statt `z.record`: Für `z.record` kann die
+// OpenAPI-Erzeugung keine Parameter ableiten (MissingParameterDataError → /api/v1/openapi.json 500).
+const query = z.looseObject({});
 const idParams = z.object({ id: z.string().max(64) });
-const qs = (q: Record<string, string>) => new URLSearchParams(q);
+const qs = (q: Record<string, unknown>) =>
+	new URLSearchParams(
+		Object.entries(q).flatMap(([k, v]) =>
+			typeof v === 'string' ? [[k, v] as [string, string]] : []
+		)
+	);
 
 /** Lesender GET-Endpunkt; stellt vorher die DB-Verbindungen aus den Einstellungen her. */
 const view = (path: string, summary: string, run: (q: URLSearchParams) => Promise<unknown>) =>
@@ -39,7 +47,63 @@ const playerView = (
 		handler: async ({ params, query }) => (await connect(), run(v.playerId(params.id), qs(query)))
 	});
 
+/**
+ * Öffentliche Website-Endpunkte (Scope `totorix.website.read`): nur Kennzahlen, Ranglisten, Preise und Events.
+ * Ein API-Key nur mit diesem Scope bekommt auf alle anderen Endpunkte 403.
+ */
+const website = (
+	path: string,
+	summary: string,
+	run: (q: URLSearchParams) => Promise<unknown>,
+	limit = 600
+) =>
+	defineEndpoint({
+		method: 'GET',
+		path: `/website${path}`,
+		summary,
+		tags,
+		permission: PERM.website,
+		query,
+		rateLimit: { limit, windowSec: 60 },
+		handler: async ({ query }) => (await connect(), run(qs(query)))
+	});
+
+const websiteEndpoints: AnyApiEndpoint[] = [
+	website(
+		'/status',
+		'Website: Spieler online, registriert, neu (7 Tage), aktiv (24 h), Spielzeit gesamt',
+		() => w.websiteStatus()
+	),
+	website(
+		'/toplist',
+		'Website: Rangliste (by = playtime | coins, limit 1–50; ohne gebannte Spieler)',
+		(q) => {
+			const by = (q.get('by') ?? 'playtime') as w.Toplist;
+			const limit = Math.min(50, Math.max(1, Number.parseInt(q.get('limit') ?? '10', 10) || 10));
+			return w.TOPLISTS.includes(by)
+				? w.websiteToplist(by, limit)
+				: Promise.reject(errors.validation([{ path: ['by'], message: 'playtime oder coins' }]));
+		}
+	),
+	website('/prices', 'Website: Item-Preise (Kaufen/Verkaufen) je Kategorie', () =>
+		w.websitePrices()
+	),
+	website('/events', 'Website: Server-Events (aktiv/geplant/vergangen)', () => w.websiteEvents()),
+	defineEndpoint({
+		method: 'GET',
+		path: '/website/skin/:kind/:id',
+		summary: 'Website: Skin-Bild (face, bust) über den Server',
+		tags,
+		permission: PERM.website,
+		params: z.object({ kind: z.enum(['face', 'bust']), id: z.uuid() }),
+		query: z.object({ scale: z.coerce.number().int().min(1).max(16).default(8) }),
+		rateLimit: { limit: 1500, windowSec: 60 },
+		handler: ({ params, query }) => skin(params.kind, params.id, query.scale)
+	})
+];
+
 export const endpoints: AnyApiEndpoint[] = [
+	...websiteEndpoints,
 	view('/overview', 'Übersicht: online, Kennzahlen, letzte Strafen und Bestellungen', () =>
 		v.overview()
 	),

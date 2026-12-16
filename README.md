@@ -28,6 +28,7 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
 - **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
   Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau
 - Spieler und IDs sind auch über die **Atrium-Suche (Strg+K)** zu finden.
+- **Website-Endpunkte** (Scope `totorix.website.read`): Spielerzahlen, Ranglisten, Item-Preise, Events, Skins – siehe unten.
 
 Blöcke aus Tabellen, die eine Instanz nicht hat, zeigen „Nicht verfügbar“ statt die Seite abzubrechen.
 
@@ -44,6 +45,24 @@ Blöcke aus Tabellen, die eine Instanz nicht hat, zeigen „Nicht verfügbar“ 
 
 Verbindungen laufen mit `default_transaction_read_only=on` und `statement_timeout=8s`. Trotzdem empfohlen: eigener
 DB-User nur mit `SELECT`. Skin-Bilder (mineatar.io, laby.net) lädt der Atrium-Server, weil die CSP keine fremden Bilder erlaubt.
+
+## Website-Endpunkte
+
+Für die öffentliche Website gibt es eigene Endpunkte unter `/api/v1/modules/totorix/website/…` mit dem Recht
+**`totorix.website.read`**. Sie liefern nur Daten, die ohnehin öffentlich sind: keine IPs, keinen Chat, keine Strafen.
+Ein API-Key **nur** mit diesem Scope bekommt auf alle anderen Endpunkte `403`. Den Key unter Administration → API-Keys
+anlegen und nur auf dem Server der Website hinterlegen, nie im Browser (Atrium erlaubt kein CORS).
+
+| Endpunkt | Query | Antwort (`{ data }`) |
+|---|---|---|
+| `GET website/status` | – | `online`, `players` (registriert), `newPlayers7d`, `activePlayers24h`, `playtimeHours` (gesamt), `updatedAt` |
+| `GET website/toplist` | `by` = `playtime` \| `coins`, `limit` 1–50 (10) | `{ by, unit, entries: [{ rank, uuid, name, value }], updatedAt }` – Spielzeit in Stunden; ohne Spieler mit aktivem Bann |
+| `GET website/prices` | – | `{ items: [{ item, category, buy, sell }], updatedAt }` |
+| `GET website/events` | – | `[{ key, title, startsAt, endsAt, running }]` (nur aktivierte Events, neueste zuerst) |
+| `GET website/skin/:kind/:id` | `scale` 1–16 (8) | Bild `face` oder `bust` zur UUID |
+
+- Online gibt es nur als Zahl: Vanish steht nicht in der Datenbank, eine Namensliste würde unsichtbare Teammitglieder verraten.
+- Rate-Limit 600/60 s je Key und Endpunkt (Skins 1500/60 s). Antworten auf dem Website-Server etwa 60 s zwischenspeichern.
 
 ## Entwickeln
 

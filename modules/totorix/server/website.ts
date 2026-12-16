@@ -1,0 +1,114 @@
+// Öffentliche Daten für die Website (Recht/Scope `totorix.website.read`). Nur Kennzahlen und Felder, die ohnehin
+// im Spiel sichtbar sind: keine IPs, kein Chat, keine Strafen, keine Online-Namen (Vanish ist in der DB nicht
+// erkennbar, eine Namensliste würde unsichtbare Teammitglieder verraten).
+import { plugin } from '../db';
+
+// Zusatzdaten aus Tabellen, die nicht jede Instanz hat: ein Fehler liefert eine leere Liste.
+const safe = <T>(p: Promise<T>): Promise<T | null> =>
+	p.catch((e) => (console.warn('[totorix:website]', (e as Error).message), null));
+
+/** Spieler mit aktivem Bann (Typ 0) erscheinen nicht in Ranglisten. */
+const notBanned = () => plugin`not exists (
+	select 1 from totorix_active_punishments a join totorix_punishments p on p.id = a.punishment_id
+	where a.victim_uuid = o.player_id and p.type = 0 and (a.end_time is null or a.end_time > now()))`;
+
+export async function websiteStatus() {
+	const [s] = await plugin<
+		{
+			online: number;
+			players: number;
+			newPlayers7d: number;
+			activePlayers24h: number;
+			playtimeHours: number;
+		}[]
+	>`select
+		(select count(distinct player_id)::int from player_srv_player_sessions
+			where session_end is null and session_start > now() - interval '24 hours') as online,
+		(select count(*)::int from player_srv_offline_players) as players,
+		(select count(*)::int from player_srv_offline_players
+			where first_seen > (extract(epoch from now() - interval '7 days') * 1000)) as "newPlayers7d",
+		(select count(distinct player_id)::int from player_srv_player_sessions
+			where session_start > now() - interval '24 hours') as "activePlayers24h",
+		(select (coalesce(sum(playtime_millis), 0) / 3600000)::int from player_srv_offline_players) as "playtimeHours"`;
+	return { ...s!, updatedAt: new Date().toISOString() };
+}
+
+export const TOPLISTS = ['playtime', 'coins'] as const;
+export type Toplist = (typeof TOPLISTS)[number];
+
+export async function websiteToplist(by: Toplist, limit: number) {
+	const rows =
+		by === 'coins'
+			? await plugin<{ uuid: string; name: string; value: number }[]>`
+				select o.player_id as uuid, o.name, b.balance::float8 as value
+				from economy_balances b join player_srv_offline_players o on o.player_id = b.uuid
+				where b.balance > 0 and ${notBanned()}
+				order by b.balance desc, o.player_id limit ${limit}`
+			: await plugin<{ uuid: string; name: string; value: number }[]>`
+				select o.player_id as uuid, o.name, o.playtime_millis as value
+				from player_srv_offline_players o
+				where o.playtime_millis > 0 and ${notBanned()}
+				order by o.playtime_millis desc, o.player_id limit ${limit}`;
+	return {
+		by,
+		unit: by === 'coins' ? 'coins' : 'hours',
+		entries: rows.map((r, i) => ({
+			rank: i + 1,
+			uuid: r.uuid,
+			name: r.name,
+			value:
+				by === 'coins'
+					? Math.round(r.value * 100) / 100
+					: Math.round((r.value / 3_600_000) * 10) / 10
+		})),
+		updatedAt: new Date().toISOString()
+	};
+}
+
+export async function websitePrices() {
+	const rows = await plugin<
+		{
+			identity: string;
+			category: string | null;
+			buy_price: number | null;
+			sell_price: number | null;
+			updated_at: Date | null;
+		}[]
+	>`select identity, category, buy_price, sell_price, updated_at from itemprices_price order by category, identity`;
+	const latest = rows.reduce<number>((m, r) => Math.max(m, r.updated_at?.getTime() ?? 0), 0);
+	return {
+		items: rows.map((r) => ({
+			item: r.identity,
+			category: r.category,
+			buy: r.buy_price,
+			sell: r.sell_price
+		})),
+		updatedAt: latest ? new Date(latest).toISOString() : null
+	};
+}
+
+export async function websiteEvents() {
+	const rows = await safe(
+		plugin<
+			{
+				module_key: string;
+				title: string | null;
+				start_at: Date | null;
+				end_at: Date | null;
+				finalized_at: Date | null;
+			}[]
+		>`select module_key, title, start_at, end_at, finalized_at from events_competition
+			where enabled order by start_at desc nulls last limit 20`
+	);
+	const now = Date.now();
+	return (rows ?? []).map((r) => ({
+		key: r.module_key,
+		title: r.title,
+		startsAt: r.start_at?.toISOString() ?? null,
+		endsAt: r.end_at?.toISOString() ?? null,
+		running:
+			!r.finalized_at &&
+			(r.start_at?.getTime() ?? 0) <= now &&
+			(!r.end_at || r.end_at.getTime() > now)
+	}));
+}

@@ -5,7 +5,8 @@ import type { ModuleSettingDefinition } from '$lib/sdk/server';
 
 export const PERM = {
 	view: 'totorix.dashboard.view',
-	settings: 'totorix.settings.manage'
+	settings: 'totorix.settings.manage',
+	website: 'totorix.website.read'
 } as const;
 
 const KEYS = { plugin: 'totorix.pluginDatabaseUrl', agora: 'totorix.agoraDatabaseUrl' } as const;
