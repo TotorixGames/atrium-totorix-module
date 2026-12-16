@@ -76,7 +76,7 @@ const websiteEndpoints: AnyApiEndpoint[] = [
 	),
 	website(
 		'/toplist',
-		'Website: Rangliste (by = playtime | coins, limit 1–50; ohne gebannte Spieler)',
+		'Website: Rangliste (by = playtime | coins, limit 1–50; ohne gebannte Spieler und Team)',
 		(q) => {
 			const by = (q.get('by') ?? 'playtime') as w.Toplist;
 			const limit = Math.min(50, Math.max(1, Number.parseInt(q.get('limit') ?? '10', 10) || 10));

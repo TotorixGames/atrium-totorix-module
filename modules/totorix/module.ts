@@ -14,7 +14,7 @@ export default defineModule({
 				'Totorix-Dashboard ansehen: alle Spielerdaten inkl. IP-Adressen, Chat, Transaktionen und Strafen (nur lesend)',
 			[PERM.settings]: 'Verbindungen zu Plugin- und Agora-Datenbank einstellen',
 			[PERM.website]:
-				'Nur Website-Endpunkte (Scope für den API-Key der Website): Spielerzahlen, Ranglisten ohne gebannte Spieler, Item-Preise, Events und Skin-Bilder. Keine IPs, kein Chat, keine Strafen'
+				'Nur Website-Endpunkte (Scope für den API-Key der Website): Spielerzahlen, Ranglisten ohne gebannte Spieler und Team, Item-Preise, Events und Skin-Bilder. Keine IPs, kein Chat, keine Strafen'
 		},
 		navigation: [
 			// Verbindungen: generisches Formular unter Einstellungen → Module (`settings` unten)

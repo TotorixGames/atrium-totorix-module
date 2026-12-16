@@ -7,10 +7,21 @@ import { plugin } from '../db';
 const safe = <T>(p: Promise<T>): Promise<T | null> =>
 	p.catch((e) => (console.warn('[totorix:website]', (e as Error).message), null));
 
-/** Spieler mit aktivem Bann (Typ 0) erscheinen nicht in Ranglisten. */
-const notBanned = () => plugin`not exists (
-	select 1 from totorix_active_punishments a join totorix_punishments p on p.id = a.punishment_id
-	where a.victim_uuid = o.player_id and p.type = 0 and (a.end_time is null or a.end_time > now()))`;
+/**
+ * Rang-Gewicht der LuckPerms-Gruppe `team`: Team-Ränge liegen darüber (t-supporter 470 … owner 1000), Spielerränge
+ * darunter (vip 100 … creator 400). Wer einen Rang ab diesem Gewicht hat, gilt als Team.
+ */
+const TEAM_WEIGHT = 450;
+
+/** Ranglisten zeigen nur Spieler: ohne aktiven Bann (Typ 0) und ohne Team (LuckPerms-Rang ab `TEAM_WEIGHT`). */
+const listed = () => plugin`not exists (
+		select 1 from totorix_active_punishments a join totorix_punishments p on p.id = a.punishment_id
+		where a.victim_uuid = o.player_id and p.type = 0 and (a.end_time is null or a.end_time > now()))
+	and o.player_id::text not in (
+		select u.uuid from luckperms_user_permissions u
+		join luckperms_group_permissions w on w.name = substr(u.permission, 7) and w.permission ~ '^weight[.][0-9]+$'
+		where u.permission like 'group.%' and u.value and (u.expiry = 0 or u.expiry > extract(epoch from now()))
+			and substr(w.permission, 8)::int >= ${TEAM_WEIGHT})`;
 
 export async function websiteStatus() {
 	const [s] = await plugin<
@@ -42,12 +53,12 @@ export async function websiteToplist(by: Toplist, limit: number) {
 			? await plugin<{ uuid: string; name: string; value: number }[]>`
 				select o.player_id as uuid, o.name, b.balance::float8 as value
 				from economy_balances b join player_srv_offline_players o on o.player_id = b.uuid
-				where b.balance > 0 and ${notBanned()}
+				where b.balance > 0 and ${listed()}
 				order by b.balance desc, o.player_id limit ${limit}`
 			: await plugin<{ uuid: string; name: string; value: number }[]>`
 				select o.player_id as uuid, o.name, o.playtime_millis as value
 				from player_srv_offline_players o
-				where o.playtime_millis > 0 and ${notBanned()}
+				where o.playtime_millis > 0 and ${listed()}
 				order by o.playtime_millis desc, o.player_id limit ${limit}`;
 	return {
 		by,

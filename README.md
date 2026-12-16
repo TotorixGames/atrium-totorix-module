@@ -56,7 +56,7 @@ anlegen und nur auf dem Server der Website hinterlegen, nie im Browser (Atrium e
 | Endpunkt | Query | Antwort (`{ data }`) |
 |---|---|---|
 | `GET website/status` | – | `online`, `players` (registriert), `newPlayers7d`, `activePlayers24h`, `playtimeHours` (gesamt), `updatedAt` |
-| `GET website/toplist` | `by` = `playtime` \| `coins`, `limit` 1–50 (10) | `{ by, unit, entries: [{ rank, uuid, name, value }], updatedAt }` – Spielzeit in Stunden; ohne Spieler mit aktivem Bann |
+| `GET website/toplist` | `by` = `playtime` \| `coins`, `limit` 1–50 (10) | `{ by, unit, entries: [{ rank, uuid, name, value }], updatedAt }` – Spielzeit in Stunden; ohne Spieler mit aktivem Bann und ohne Team (LuckPerms-Rang mit Gewicht ≥ 450) |
 | `GET website/prices` | – | `{ items: [{ item, category, buy, sell }], updatedAt }` |
 | `GET website/events` | – | `[{ key, title, startsAt, endsAt, running }]` (nur aktivierte Events, neueste zuerst) |
 | `GET website/skin/:kind/:id` | `scale` 1–16 (8) | Bild `face` oder `bust` zur UUID |
