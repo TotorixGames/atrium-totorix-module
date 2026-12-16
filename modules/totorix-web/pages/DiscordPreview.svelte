@@ -7,6 +7,9 @@
 
 	let { payload }: { payload: DiscordPayload } = $props();
 
+	/** Atrium's CSP only allows own images: external ones (the logo) appear as a brand-coloured placeholder */
+	const local = (url?: string) => !!url && (url.startsWith('/') || url.startsWith(location.origin));
+
 	const escapeHtml = (t: string) =>
 		t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -63,8 +66,10 @@
 
 <div class="rounded-md bg-[#313338] p-4 text-sm text-zinc-200">
 	<div class="flex gap-3">
-		{#if payload.avatar_url}
+		{#if local(payload.avatar_url)}
 			<img src={payload.avatar_url} alt="" class="size-10 shrink-0 rounded-full" />
+		{:else if payload.avatar_url}
+			{@render logo('size-10 text-base')}
 		{:else}
 			<div class="size-10 shrink-0 rounded-full bg-zinc-600"></div>
 		{/if}
@@ -86,8 +91,10 @@
 						<div class="min-w-0 flex-1 space-y-2">
 							{#if main.author}
 								<div class="flex items-center gap-2 text-xs font-semibold text-white">
-									{#if main.author.icon_url}
+									{#if local(main.author.icon_url)}
 										<img src={main.author.icon_url} alt="" class="size-6 rounded-full" />
+									{:else if main.author.icon_url}
+										{@render logo('size-6 text-xs')}
 									{/if}
 									{main.author.name}
 								</div>
@@ -104,8 +111,10 @@
 								<div class="leading-snug break-words">{@html render(embed.description ?? '')}</div>
 							{/each}
 						</div>
-						{#if main.thumbnail}
+						{#if main.thumbnail && local(main.thumbnail.url)}
 							<img src={main.thumbnail.url} alt="" class="size-20 shrink-0 rounded" />
+						{:else if main.thumbnail}
+							{@render logo('size-20 text-3xl rounded')}
 						{/if}
 					</div>
 					{#if gallery}
@@ -117,8 +126,10 @@
 					{/if}
 					{#if main.footer}
 						<div class="mt-2 flex items-center gap-2 text-xs text-zinc-400">
-							{#if main.footer.icon_url}
+							{#if local(main.footer.icon_url)}
 								<img src={main.footer.icon_url} alt="" class="size-5 rounded-full" />
+							{:else if main.footer.icon_url}
+								{@render logo('size-5 text-[10px]')}
 							{/if}
 							{main.footer.text}{main.timestamp ? ` • ${time(main.timestamp)}` : ''}
 						</div>
@@ -128,3 +139,12 @@
 		</div>
 	</div>
 </div>
+
+{#snippet logo(size: string)}
+	<div
+		class="flex shrink-0 items-center justify-center rounded-full bg-[#ff611d] font-bold text-white {size}"
+		title="Totorix-Logo (in Discord als Bild)"
+	>
+		T
+	</div>
+{/snippet}

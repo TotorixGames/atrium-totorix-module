@@ -105,7 +105,7 @@
 					bind:value={section.emoji}
 					maxlength={16}
 					class="w-16 text-center"
-					placeholder="🏆"
+					placeholder="Emoji"
 					aria-label="Emoji des Abschnitts"
 				/>
 				<Input
@@ -195,14 +195,16 @@
 							>
 						</div>
 						{#if openDetails[key] || item.details.length}
-							<Textarea
-								value={item.details.join('\n')}
-								oninput={(e) => (item.details = e.currentTarget.value.split('\n'))}
-								rows={Math.max(2, item.details.length)}
-								class="ml-0 text-sm sm:ml-42"
-								placeholder={'Eine Zeile je Unterpunkt, z. B.\n→ Siehe PDF'}
-								aria-label="Unterpunkte"
-							/>
+							<div class="sm:pl-42">
+								<Textarea
+									value={item.details.join('\n')}
+									oninput={(e) => (item.details = e.currentTarget.value.split('\n'))}
+									rows={Math.max(2, item.details.length)}
+									class="w-full text-sm"
+									placeholder={'Eine Zeile je Unterpunkt, z. B.\n→ Siehe PDF'}
+									aria-label="Unterpunkte"
+								/>
+							</div>
 						{/if}
 					</li>
 				{/each}

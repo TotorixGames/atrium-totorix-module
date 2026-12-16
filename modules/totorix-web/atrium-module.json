@@ -3,7 +3,7 @@
 	"id": "totorix-web",
 	"name": "Totorix Website & Store",
 	"description": "Inhalte und Käufe des Totorix-Stores (löst Pocketbase ab): Blog, Changelog und Gameplay-Features mit Bildern, Profile mit Treuepunkten und Tebex-Käufe. Der Store liest und schreibt über einen API-Key.",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"core": ">=2.0.0-0 <3.0.0",
 	"dependencies": {},
 	"optionalDependencies": {},
