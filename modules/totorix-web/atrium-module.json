@@ -1,0 +1,20 @@
+{
+	"schema": 1,
+	"id": "totorix-web",
+	"name": "Totorix Website & Store",
+	"description": "Inhalte und Käufe des Totorix-Stores (löst Pocketbase ab): Blog, Changelog und Gameplay-Features mit Bildern, Profile mit Treuepunkten und Tebex-Käufe. Der Store liest und schreibt über einen API-Key.",
+	"version": "1.0.0",
+	"core": ">=2.0.0-0 <3.0.0",
+	"dependencies": {},
+	"optionalDependencies": {},
+	"permissions": [
+		"totorix-web.content.manage",
+		"totorix-web.data.import",
+		"totorix-web.purchases.view",
+		"totorix-web.purchases.write",
+		"totorix-web.website.read"
+	],
+	"npm": {
+		"sanitize-html": "2.18.1"
+	}
+}
