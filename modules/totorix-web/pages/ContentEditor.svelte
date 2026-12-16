@@ -29,6 +29,22 @@
 	/** Tables and code blocks get lost in the editor: start such texts in HTML mode */
 	let html = $state(/<(table|pre)\b/i.test(value));
 
+	/**
+	 * The editor's image extension only reads `<img>` with `src` – stored texts have only `data-image-id`, the images
+	 * would silently vanish (and be deleted on save). Add a display `src`; the server drops it again on save.
+	 */
+	const withSrc = (text: string) =>
+		text.replace(
+			/<img\b(?![^>]*\bsrc=)([^>]*\bdata-image-id="([0-9a-f-]{36})")/gi,
+			(_m, rest, id) => `<img src="${imageSrc(id)}"${rest}`
+		);
+	if (!html) value = withSrc(value);
+
+	function toggle() {
+		if (html) value = withSrc(value);
+		html = !html;
+	}
+
 	async function upload(file: File) {
 		const image = await uploadImage(file, ownerType, ownerId);
 		return { id: image.id, src: imageSrc(image.id), alt: image.alt ?? undefined };
@@ -40,7 +56,7 @@
 		<button
 			type="button"
 			class="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-			onclick={() => (html = !html)}
+			onclick={toggle}
 		>
 			{html ? 'Zum Editor' : 'HTML bearbeiten'}
 		</button>

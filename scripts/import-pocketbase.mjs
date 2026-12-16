@@ -44,7 +44,8 @@ const iso = (v) => (v ? new Date(String(v).replace(' ', 'T')).toISOString() : nu
 async function call(path, init) {
 	const res = await fetch(`${API}${path}`, {
 		...init,
-		headers: { authorization: `Bearer ${KEY}`, ...(init?.headers ?? {}) }
+		// Origin: SvelteKit blocks multipart POSTs from foreign origins (CSRF), even with an API key
+		headers: { authorization: `Bearer ${KEY}`, origin: URL_BASE, ...(init?.headers ?? {}) }
 	});
 	const body = await res.json().catch(() => null);
 	if (!res.ok) {
