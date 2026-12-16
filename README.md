@@ -49,7 +49,8 @@ DB-User nur mit `SELECT`. Skin-Bilder (mineatar.io, laby.net) lädt der Atrium-S
 ## Website-Endpunkte
 
 Für die öffentliche Website gibt es eigene Endpunkte unter `/api/v1/modules/totorix/website/…` mit dem Recht
-**`totorix.website.read`**. Sie liefern nur Daten, die ohnehin öffentlich sind: keine IPs, keinen Chat, keine Strafen.
+**`totorix.website.read`**. Sie liefern nur Daten, die ohnehin öffentlich sind: keine IPs, keinen Chat, keine Strafen. Eine IP darf als Frage
+hereinkommen (`website/session`), steht aber nie in einer Antwort.
 Ein API-Key **nur** mit diesem Scope bekommt auf alle anderen Endpunkte `403`. Den Key unter Administration → API-Keys
 anlegen und nur auf dem Server der Website hinterlegen, nie im Browser (Atrium erlaubt kein CORS).
 
@@ -59,6 +60,8 @@ anlegen und nur auf dem Server der Website hinterlegen, nie im Browser (Atrium e
 | `GET website/toplist` | `by` = `playtime` \| `coins`, `limit` 1–50 (10) | `{ by, unit, entries: [{ rank, uuid, name, value }], updatedAt }` – Spielzeit in Stunden; ohne Spieler mit aktivem Bann und ohne Team (LuckPerms-Rang mit Gewicht ≥ 450) |
 | `GET website/prices` | – | `{ items: [{ item, category, buy, sell }], updatedAt }` |
 | `GET website/events` | – | `[{ key, title, startsAt, endsAt, running }]` (nur aktivierte Events, neueste zuerst) |
+| `GET website/player/:name` | – | `{ uuid, name, rank, groups, firstSeen, playtimeHours, coins }` oder `null`, wenn der Name nie auf dem Server war. `rank` = LuckPerms-Gruppe mit dem höchsten Gewicht, `groups` alle aktiven Gruppen danach sortiert |
+| `GET website/session` | `ip` | `{ players: [{ uuid, name }] }` – Accounts, die in den letzten 24 h von dieser IP gespielt haben (zuletzt aktiver zuerst); leer bei mehr als 3 Accounts (geteilter Anschluss) |
 | `GET website/skin/:kind/:id` | `scale` 1–16 (8) | Bild `face` oder `bust` zur UUID |
 
 - Online gibt es nur als Zahl: Vanish steht nicht in der Datenbank, eine Namensliste würde unsichtbare Teammitglieder verraten.
