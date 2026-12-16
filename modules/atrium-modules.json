@@ -1,11 +1,15 @@
 {
 	"schema": 1,
 	"name": "Atrium Totorix",
-	"description": "Totorix-Admin: Spieler, Sessions, Economy, Belohnungen, Chat und Strafen aus Plugin- und Agora-Datenbank (nur lesend).",
+	"description": "Totorix-Admin (Spieler, Economy, Chat und Strafen, nur lesend) und Website & Store (Blog, Changelog, Features, Käufe).",
 	"modules": [
 		{
 			"id": "totorix",
 			"path": "totorix"
+		},
+		{
+			"id": "totorix-web",
+			"path": "totorix-web"
 		}
 	]
 }
