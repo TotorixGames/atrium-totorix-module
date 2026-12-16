@@ -3,7 +3,14 @@
  * `sanitizeContent`: well-formed, only the allowed tags, attribute values quoted and entities encoded. That is why
  * a small tokenizer is enough here, no full HTML parser.
  */
-import { CHANGELOG_TYPE_LABELS, type ChangelogType } from './schemas';
+import {
+	CHANGE_KIND_LABELS,
+	CHANGE_KIND_PREFIX,
+	CHANGELOG_TYPE_LABELS,
+	type ChangelogFormat,
+	type ChangelogType,
+	type ChangeSection
+} from './schemas';
 
 export interface DiscordText {
 	/** Markdown for the embed description (not yet cut to Discord's limits) */
@@ -236,70 +243,123 @@ export function splitMarkdown(markdown: string, max: number): string[] {
 	return parts;
 }
 
-/** Embed colours per type (Discord expects an integer) */
-const COLORS: Record<ChangelogType, number> = {
-	feature: 0x22c55e,
-	improvement: 0x3b82f6,
-	fix: 0xf97316,
-	balance: 0xa855f7,
-	misc: 0x71717a
-};
+/** Totorix brand orange of the store (`--color-brand`, #ff611d) */
+export const BRAND_COLOR = 0xff611d;
 
 /** Discord limits: description 4096, all embed texts together 6000, at most 10 embeds and 4 gallery images */
 const DESCRIPTION_MAX = 4096;
 const EMBED_TOTAL_MAX = 6000;
 
+const escapeHtml = (text: string) =>
+	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** HTML for the website from the list format (goes through `sanitizeContent` like every text) */
+export function listToHtml(sections: readonly ChangeSection[]): string {
+	return sections
+		.map((section) => {
+			const heading = [section.emoji, section.title].filter(Boolean).join(' ');
+			const items = section.items
+				.map((item) => {
+					const details = item.details.length
+						? `<ul>${item.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
+						: '';
+					return `<li><strong>${CHANGE_KIND_LABELS[item.kind]}:</strong> ${escapeHtml(item.text)}${details}</li>`;
+				})
+				.join('');
+			return `${heading ? `<h3>${escapeHtml(heading)}</h3>` : ''}<ul>${items}</ul>`;
+		})
+		.join('');
+}
+
+/** Discord markdown from the list format, laid out like the old hand-written changelog posts */
+export function listToDiscord(sections: readonly ChangeSection[]): string {
+	return sections
+		.map((section) => {
+			const lines: string[] = [];
+			const title = section.title ? `**${escape(section.title)}**` : '';
+			const heading = [section.emoji, title].filter(Boolean).join(' ');
+			if (heading) lines.push(heading);
+			for (const item of section.items) {
+				lines.push(`${CHANGE_KIND_PREFIX[item.kind]} ${escape(item.text)}`);
+				// Em space: Discord keeps it, so details stay visibly indented under their item
+				for (const detail of item.details) lines.push(`\u2003${escape(detail)}`);
+			}
+			return lines.join('\n');
+		})
+		.join('\n\n');
+}
+
 interface Embed {
+	author?: { name: string; url?: string; icon_url?: string };
 	title?: string;
 	url?: string;
 	description?: string;
 	color?: number;
 	image?: { url: string };
-	footer?: { text: string };
+	thumbnail?: { url: string };
+	footer?: { text: string; icon_url?: string };
 	timestamp?: string;
 }
 
-/** Message payload: main embed with link, gallery embeds, continuation embeds for long texts */
-export function buildMessage(
-	entry: {
-		version: string;
-		title: string;
-		contentHtml: string;
-		type: ChangelogType;
-		releasedAt: string;
-	},
-	opts: { storeUrl: string; role: string; images: string[]; mention: boolean }
-) {
-	const url = `${opts.storeUrl}/changelog#v${encodeURIComponent(entry.version)}`;
-	const title = `v${entry.version} – ${entry.title}`.slice(0, 256);
-	const footer = CHANGELOG_TYPE_LABELS[entry.type] ?? entry.type;
-	const more = `\n\n[Weiterlesen im Changelog](${url})`;
+export interface MessageEntry {
+	version: string;
+	title: string;
+	format: ChangelogFormat;
+	contentHtml: string;
+	sections: readonly ChangeSection[];
+	type: ChangelogType;
+	releasedAt: string;
+}
 
-	let { markdown } = htmlToDiscord(entry.contentHtml);
-	const budget = EMBED_TOTAL_MAX - title.length - footer.length - 50;
+export interface MessageOptions {
+	storeUrl: string;
+	/** Totorix logo (webhook avatar, author icon, thumbnail); empty: none */
+	logoUrl: string;
+	role: string;
+	images: string[];
+	mention: boolean;
+}
+
+/** Message payload: main embed with link, gallery embeds, continuation embeds for long texts */
+export function buildMessage(entry: MessageEntry, opts: MessageOptions) {
+	const url = `${opts.storeUrl}/changelog#v${encodeURIComponent(entry.version)}`;
+	const title = `📢 Changelog ${entry.version}`.slice(0, 256);
+	const footer = `${CHANGELOG_TYPE_LABELS[entry.type] ?? entry.type} · ${opts.storeUrl.replace(/^https?:\/\//, '')}`;
+	const more = `\n\n[Weiterlesen im Changelog](${url})`;
+	const logo = opts.logoUrl || undefined;
+
+	const body =
+		entry.format === 'list'
+			? listToDiscord(entry.sections)
+			: htmlToDiscord(entry.contentHtml).markdown;
+	let markdown = [`**${escape(entry.title)}**`, body].filter(Boolean).join('\n\n');
+	const budget = EMBED_TOTAL_MAX - title.length - footer.length - 'Totorix'.length - 50;
 	if (markdown.length > budget) {
 		markdown = splitMarkdown(markdown, budget - more.length)[0] + '\n…' + more;
 	}
-	const parts = markdown ? splitMarkdown(markdown, DESCRIPTION_MAX) : [];
-	const color = COLORS[entry.type] ?? COLORS.misc;
+	const parts = splitMarkdown(markdown, DESCRIPTION_MAX);
 
 	const embeds: Embed[] = [
 		{
+			author: { name: 'Totorix', url: opts.storeUrl, icon_url: logo },
 			title,
 			url,
 			description: parts[0] || undefined,
-			color,
+			color: BRAND_COLOR,
+			thumbnail: logo ? { url: logo } : undefined,
 			image: opts.images[0] ? { url: `attachment://${opts.images[0]}` } : undefined,
-			footer: { text: footer },
+			footer: { text: footer, icon_url: logo },
 			timestamp: entry.releasedAt
 		},
 		// Same `url` as the main embed: Discord shows these images as a gallery inside it
 		...opts.images.slice(1).map((name) => ({ url, image: { url: `attachment://${name}` } })),
-		...parts.slice(1).map((description) => ({ description, color }))
+		...parts.slice(1).map((description) => ({ description, color: BRAND_COLOR }))
 	];
 
 	const mention = opts.mention && opts.role;
 	return {
+		username: 'Totorix',
+		avatar_url: logo,
 		content: mention ? `<@&${opts.role}>` : undefined,
 		embeds,
 		allowed_mentions: mention ? { parse: [], roles: [opts.role] } : { parse: [] },

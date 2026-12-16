@@ -85,15 +85,125 @@ export const postInput = z.object({
 });
 export type PostInput = z.infer<typeof postInput>;
 
-export const changelogInput = z.object({
+/** Kinds of a change in the list format, with the prefix used in Discord and the label on the website */
+export const CHANGE_KINDS = ['added', 'removed', 'changed', 'fixed'] as const;
+export type ChangeKind = (typeof CHANGE_KINDS)[number];
+export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
+	added: 'Neu',
+	removed: 'Entfernt',
+	changed: 'Angepasst',
+	fixed: 'Behoben'
+};
+export const CHANGE_KIND_PREFIX: Record<ChangeKind, string> = {
+	added: '[+]',
+	removed: '[-]',
+	changed: '[~]',
+	fixed: '[✓]'
+};
+
+export const CHANGELOG_FORMATS = ['text', 'list'] as const;
+export type ChangelogFormat = (typeof CHANGELOG_FORMATS)[number];
+
+const line = z.string().trim().max(300);
+export const changeItem = z.object({
+	kind: z.enum(CHANGE_KINDS),
+	text: line.min(1, 'Text fehlt'),
+	/** Extra lines below the item, e.g. „→ Siehe PDF“ or one achievement per line */
+	details: z.array(line.min(1)).max(20).default([])
+});
+export type ChangeItem = z.infer<typeof changeItem>;
+export const changeSection = z.object({
+	/** Optional emoji in front of the heading, e.g. 🏆 */
+	emoji: z.string().trim().max(16).default(''),
+	/** Empty: items without a heading */
+	title: z.string().trim().max(100).default(''),
+	items: z.array(changeItem).min(1, 'Abschnitt ohne Punkte').max(60)
+});
+export type ChangeSection = z.infer<typeof changeSection>;
+
+const changelogFields = z.object({
 	version: z.string().trim().min(1).max(30),
 	title: z.string().trim().min(1).max(150),
+	/** `text`: free rich text; `list`: sections with items, the HTML is generated from them */
+	format: z.enum(CHANGELOG_FORMATS).default('text'),
 	contentHtml: html.default(''),
+	sections: z.array(changeSection).max(30).default([]),
 	type: z.enum(CHANGELOG_TYPES),
 	releasedAt: isoDate,
 	published: z.boolean().default(false)
 });
+export const changelogInput = changelogFields.refine(
+	(v) => v.format === 'text' || v.sections.length > 0,
+	{ path: ['sections'], message: 'Mindestens ein Abschnitt mit Punkten' }
+);
 export type ChangelogInput = z.infer<typeof changelogInput>;
+
+const PREFIX_RE = /^\[\s*([+\-~✓✔x!*])\s*\]\s*/i;
+const KIND_BY_SIGN: Record<string, ChangeKind> = {
+	'+': 'added',
+	'-': 'removed',
+	'~': 'changed',
+	'*': 'changed',
+	'✓': 'fixed',
+	'✔': 'fixed',
+	x: 'fixed',
+	'!': 'fixed'
+};
+/** Leading emoji (incl. variation selectors and ZWJ sequences) of a heading line */
+const EMOJI_RE = /^((?:\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f)+)\s*/u;
+
+/**
+ * Turns a changelog written as plain text (like the old Discord posts) into sections:
+ * lines with `[+]`, `[-]`, `[~]` or `[✓]` are items, the lines right after an item are its details, every other
+ * line starts a new section (a leading emoji becomes the section emoji). Lines like „📢 Changelog 1.6“ or the
+ * title line before the first section are skipped when `skipHeader` is set.
+ */
+export function parseChangelogText(text: string): ChangeSection[] {
+	const sections: ChangeSection[] = [];
+	let section: ChangeSection | null = null;
+	let item: ChangeItem | null = null;
+	let pendingHeading: string | null = null;
+
+	const startSection = (heading: string) => {
+		const m = EMOJI_RE.exec(heading);
+		section = {
+			emoji: m ? (m[1] ?? '').trim() : '',
+			title: (m ? heading.slice(m[0].length) : heading).trim().slice(0, 100),
+			items: []
+		};
+		sections.push(section);
+	};
+
+	for (const raw of text.split(/\r?\n/)) {
+		const l = raw.trim();
+		if (!l) {
+			item = null;
+			continue;
+		}
+		const prefix = PREFIX_RE.exec(l);
+		if (prefix) {
+			if (pendingHeading !== null) {
+				startSection(pendingHeading);
+				pendingHeading = null;
+			}
+			if (!section) startSection('');
+			item = {
+				kind: KIND_BY_SIGN[(prefix[1] ?? '+').toLowerCase()] ?? 'added',
+				text: l.slice(prefix[0].length).slice(0, 300),
+				details: []
+			};
+			(section as ChangeSection | null)?.items.push(item);
+			continue;
+		}
+		if (item && item.details.length < 20) {
+			item.details.push(l.slice(0, 300));
+			continue;
+		}
+		// A heading line: only the last one before the first item counts (header lines above are dropped)
+		pendingHeading = l;
+	}
+	return sections.filter((s) => s.items.length > 0);
+}
 
 export const featureInput = z.object({
 	title: z.string().trim().min(1).max(150),
@@ -134,6 +244,9 @@ export interface Changelog {
 	releasedAt: string;
 	published: boolean;
 	updatedAt: string;
+	format: ChangelogFormat;
+	/** Only for `list`: the structured changes (`contentHtml` is generated from them) */
+	sections: ChangeSection[];
 	/** Last time the entry was sent to Discord (admin only, not in the website API) */
 	discordSentAt: string | null;
 }
@@ -219,7 +332,7 @@ export const importInput = z.object({
 		.max(1000)
 		.default([]),
 	changelogs: z
-		.array(changelogInput.extend({ legacyId: z.string().min(1).max(40) }))
+		.array(changelogFields.extend({ legacyId: z.string().min(1).max(40) }))
 		.max(1000)
 		.default([]),
 	features: z

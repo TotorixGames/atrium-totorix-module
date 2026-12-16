@@ -5,12 +5,14 @@
  */
 import { sql } from 'drizzle-orm';
 import { errors, isUniqueViolation, type Row, rowsOf, type Tx, toIso } from '$lib/sdk/server';
+import { listToHtml } from './discord-markdown';
 import { claimImages, db, imagesById, removeImageFiles, toImage, unusedImagePaths } from './files';
 import { contentImageIds, sanitizeContent } from './html';
 import type {
 	Changelog,
 	ChangelogInput,
 	ChangelogType,
+	ChangeSection,
 	Feature,
 	FeatureInput,
 	ImageInfo,
@@ -46,6 +48,8 @@ export function toChangelog(r: Row): Changelog {
 		releasedAt: iso(r.released_at),
 		published: Boolean(r.published),
 		updatedAt: iso(r.updated_at),
+		format: r.format === 'list' ? 'list' : 'text',
+		sections: Array.isArray(r.sections) ? (r.sections as ChangeSection[]) : [],
 		discordSentAt: r.discord_sent_at ? iso(r.discord_sent_at) : null
 	};
 }
@@ -217,20 +221,26 @@ export function savePost(input: PostInput, opts: SaveOptions): Promise<Post> {
 export function saveChangelog(input: ChangelogInput, opts: SaveOptions): Promise<Changelog> {
 	return saving(async (tx, drop) => {
 		const { id, exists } = await resolveId(tx, 'changelogs', opts);
-		const c = await prepareContent(tx, 'changelog', id, input.contentHtml, null);
+		// List format: the website HTML is generated from the sections (no images)
+		const list = input.format === 'list';
+		const sourceHtml = list ? listToHtml(input.sections) : input.contentHtml;
+		const sections = JSON.stringify(list ? input.sections : []);
+		const c = await prepareContent(tx, 'changelog', id, sourceHtml, null);
 		if (exists) {
 			await tx.execute(
 				sql`UPDATE changelogs SET version = ${input.version}, title = ${input.title}, content_html = ${c.html},
+						format = ${input.format}, sections = ${sections}::jsonb,
 						type = ${input.type}, released_at = ${input.releasedAt}, published = ${input.published},
 						updated_at = now()
 					WHERE id = ${id}`
 			);
 		} else {
 			await tx.execute(
-				sql`INSERT INTO changelogs (id, version, title, content_html, type, released_at, published, legacy_id,
-						created_at)
-					VALUES (${id}, ${input.version}, ${input.title}, ${c.html}, ${input.type}, ${input.releasedAt},
-						${input.published}, ${opts.legacyId ?? null}, ${opts.createdAt ?? sql`now()`})`
+				sql`INSERT INTO changelogs (id, version, title, content_html, format, sections, type, released_at,
+						published, legacy_id, created_at)
+					VALUES (${id}, ${input.version}, ${input.title}, ${c.html}, ${input.format}, ${sections}::jsonb,
+						${input.type}, ${input.releasedAt}, ${input.published}, ${opts.legacyId ?? null},
+						${opts.createdAt ?? sql`now()`})`
 			);
 		}
 		drop.push(...(await unusedImagePaths(tx, 'changelog', id, c.keep)));

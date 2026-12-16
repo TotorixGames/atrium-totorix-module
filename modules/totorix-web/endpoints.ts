@@ -31,7 +31,7 @@ import {
 	savePost,
 	toPost
 } from './content';
-import { discordConfigured, sendChangelog } from './discord';
+import { discordConfigured, previewChangelog, sendChangelog } from './discord';
 import { db, imageResponse, imagesById, removeImageFiles, storeImage } from './files';
 import { runImport } from './import';
 import {
@@ -224,6 +224,15 @@ const adminEndpoints: AnyApiEndpoint[] = [
 		tags,
 		permission: PERM.contentManage,
 		handler: async () => ({ configured: await discordConfigured() })
+	}),
+	defineEndpoint({
+		method: 'POST',
+		path: '/changelogs/discord-preview',
+		summary: 'Vorschau der Discord-Nachricht für einen (auch ungespeicherten) Changelog-Eintrag',
+		tags,
+		permission: PERM.contentManage,
+		body: changelogInput,
+		handler: ({ body }) => previewChangelog(body)
 	}),
 	defineEndpoint({
 		method: 'POST',

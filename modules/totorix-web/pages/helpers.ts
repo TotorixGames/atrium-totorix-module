@@ -59,3 +59,23 @@ export function fromLocalInput(value: string): string {
 export function formatMoney(amount: number, currency: string): string {
 	return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(amount);
 }
+
+/** Message payload as returned by the preview endpoint (subset the preview renders) */
+export interface DiscordEmbed {
+	author?: { name: string; icon_url?: string };
+	title?: string;
+	url?: string;
+	description?: string;
+	color?: number;
+	image?: { url: string };
+	thumbnail?: { url: string };
+	footer?: { text: string; icon_url?: string };
+	timestamp?: string;
+}
+export interface DiscordPayload {
+	username?: string;
+	avatar_url?: string;
+	content?: string;
+	embeds: DiscordEmbed[];
+	attachments: { id: number; filename: string }[];
+}

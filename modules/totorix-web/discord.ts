@@ -8,14 +8,15 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, errors, type ModuleSettingDefinition, rowsOf, toIso } from '$lib/sdk/server';
-import { buildMessage, htmlToDiscord } from './discord-markdown';
+import { buildMessage, htmlToDiscord, listToHtml, type MessageEntry } from './discord-markdown';
 import { db } from './files';
-import { type ChangelogType, MODULE_ID } from './schemas';
+import { type ChangelogInput, type ChangelogType, type ChangeSection, MODULE_ID } from './schemas';
 
 const KEYS = {
 	webhook: 'totorix-web.discordWebhookUrl',
 	role: 'totorix-web.discordRoleId',
-	storeUrl: 'totorix-web.storeUrl'
+	storeUrl: 'totorix-web.storeUrl',
+	logo: 'totorix-web.discordLogoUrl'
 } as const;
 
 const WEBHOOK_RE =
@@ -58,28 +59,36 @@ export const discordSettings: ModuleSettingDefinition[] = [
 			.url()
 			.refine((v) => /^https?:\/\//.test(v), 'Muss mit https:// beginnen'),
 		default: 'https://totorix.shop'
+	},
+	{
+		key: KEYS.logo,
+		label: 'Logo in Discord',
+		description:
+			'Öffentlich erreichbares Bild (PNG/JPG), erscheint als Absenderbild, neben „Totorix“ und oben rechts in der Nachricht. Leer: kein Logo.',
+		schema: z
+			.string()
+			.trim()
+			.max(500)
+			.refine((v) => v === '' || /^https:\/\/\S+$/.test(v), 'Muss mit https:// beginnen'),
+		default: 'https://totorix.shop/apple-touch-icon.png'
 	}
 ];
 
 async function config() {
-	const s = await core.settings.getMany([KEYS.webhook, KEYS.role, KEYS.storeUrl]);
+	const s = await core.settings.getMany([KEYS.webhook, KEYS.role, KEYS.storeUrl, KEYS.logo]);
 	const webhook = String(s[KEYS.webhook] ?? '').trim();
 	const role = String(s[KEYS.role] ?? '').trim();
 	const storeUrl = String(s[KEYS.storeUrl] || 'https://totorix.shop').replace(/\/+$/, '');
-	return { webhook, role, storeUrl };
+	const logoUrl = String(s[KEYS.logo] ?? '').trim();
+	return { webhook, role, storeUrl, logoUrl };
 }
 
 export async function discordConfigured(): Promise<boolean> {
 	return (await config()).webhook !== '';
 }
 
-interface Entry {
+interface Entry extends MessageEntry {
 	id: string;
-	version: string;
-	title: string;
-	contentHtml: string;
-	type: ChangelogType;
-	releasedAt: string;
 	published: boolean;
 	messageId: string | null;
 }
@@ -88,7 +97,8 @@ async function loadEntry(id: string): Promise<Entry> {
 	const [r] = await db().transaction((tx) =>
 		rowsOf(
 			tx,
-			sql`SELECT id, version, title, content_html, type, released_at, published, discord_message_id
+			sql`SELECT id, version, title, format, sections, content_html, type, released_at, published,
+					discord_message_id
 				FROM changelogs WHERE id = ${id}`
 		)
 	);
@@ -97,6 +107,8 @@ async function loadEntry(id: string): Promise<Entry> {
 		id: String(r.id),
 		version: String(r.version),
 		title: String(r.title),
+		format: r.format === 'list' ? 'list' : 'text',
+		sections: Array.isArray(r.sections) ? (r.sections as ChangeSection[]) : [],
 		contentHtml: String(r.content_html ?? ''),
 		type: String(r.type) as ChangelogType,
 		releasedAt: toIso(r.released_at as string | Date) ?? new Date().toISOString(),
@@ -165,7 +177,7 @@ export type SendMode = 'new' | 'update';
  * Only published entries can be sent: the message links to the store's changelog.
  */
 export async function sendChangelog(id: string, mode: SendMode) {
-	const { webhook, role, storeUrl } = await config();
+	const { webhook, role, storeUrl, logoUrl } = await config();
 	if (!webhook) {
 		throw errors.badRequest(
 			'Kein Discord-Webhook eingetragen (Einstellungen → Module → Website & Store)'
@@ -182,6 +194,7 @@ export async function sendChangelog(id: string, mode: SendMode) {
 	const files = await loadImages(entry.id, imageIds);
 	const payload = buildMessage(entry, {
 		storeUrl,
+		logoUrl,
 		role,
 		images: files.map((f) => f.name),
 		mention: mode === 'new'
@@ -221,4 +234,24 @@ export async function sendChangelog(id: string, mode: SendMode) {
 		sentAt: toIso(row?.discord_sent_at as string | Date) ?? new Date().toISOString(),
 		images: files.length
 	};
+}
+
+/**
+ * Preview of the message for the editor (unsaved state, no files sent): the payload as Discord would get it, plus
+ * how many images would be attached.
+ */
+export async function previewChangelog(input: ChangelogInput) {
+	const { role, storeUrl, logoUrl } = await config();
+	const contentHtml = input.format === 'list' ? listToHtml(input.sections) : input.contentHtml;
+	const images = Math.min(4, htmlToDiscord(contentHtml).imageIds.length);
+	return buildMessage(
+		{ ...input, contentHtml },
+		{
+			storeUrl,
+			logoUrl,
+			role,
+			images: Array.from({ length: images }, (_, i) => `bild-${i + 1}.webp`),
+			mention: true
+		}
+	);
 }

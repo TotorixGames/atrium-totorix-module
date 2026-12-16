@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Eye from '@lucide/svelte/icons/eye';
 	import Send from '@lucide/svelte/icons/send';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -16,6 +17,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as FormatTabs from '$lib/components/ui/tabs';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { SelectField } from '$lib/components/ui/select-field';
@@ -27,10 +29,15 @@
 		changelogInput,
 		CHANGELOG_TYPE_LABELS,
 		CHANGELOG_TYPES,
-		type ChangelogType
+		type ChangelogFormat,
+		type ChangelogType,
+		type ChangeSection
 	} from '../schemas';
+	import ChangeListEditor from './ChangeListEditor.svelte';
 	import ContentEditor from './ContentEditor.svelte';
+	import DiscordPreview from './DiscordPreview.svelte';
 	import {
+		type DiscordPayload,
 		errorText,
 		fieldErrors,
 		formatDate,
@@ -55,13 +62,56 @@
 	let releasedAt = $state('');
 	let published = $state(false);
 	let contentHtml = $state('');
+	let format = $state<ChangelogFormat>('list');
+	let sections = $state<ChangeSection[]>([]);
+	let preview = $state<DiscordPayload | null>(null);
+	let previewing = $state(false);
 
 	/** Discord: webhook configured? (null = unknown/loading) */
 	let discordReady = $state<boolean | null>(null);
 	let sending = $state(false);
 	let resendOpen = $state(false);
 
-	const current = () => JSON.stringify([version, title, type, releasedAt, published, contentHtml]);
+	const current = () =>
+		JSON.stringify([
+			version,
+			title,
+			type,
+			releasedAt,
+			published,
+			format,
+			contentHtml,
+			cleanSections()
+		]);
+
+	/** Detail lines are edited as raw lines; empty ones go away before validating or sending */
+	const cleanSections = (): ChangeSection[] =>
+		sections.map((section) => ({
+			...section,
+			items: section.items.map((item) => ({
+				...item,
+				details: item.details.map((d) => d.trim()).filter(Boolean)
+			}))
+		}));
+
+	const formValues = () => ({
+		version,
+		title,
+		type,
+		published,
+		format,
+		contentHtml: format === 'text' ? contentHtml : '',
+		sections: format === 'list' ? cleanSections() : [],
+		releasedAt: fromLocalInput(releasedAt)
+	});
+
+	/** Issue paths like sections.0.items.1.text become „Abschnitt 1, Punkt 2: …“ */
+	function issueText(path: PropertyKey[], message: string): string {
+		if (path[0] !== 'sections' || typeof path[1] !== 'number') return message;
+		const where = [`Abschnitt ${path[1] + 1}`];
+		if (path[2] === 'items' && typeof path[3] === 'number') where.push(`Punkt ${path[3] + 1}`);
+		return `${where.join(', ')}: ${message}`;
+	}
 	let snapshot = $state('');
 	/** Discord gets the saved state: unsaved changes must be saved first */
 	const dirty = $derived(open && current() !== snapshot);
@@ -93,6 +143,13 @@
 		releasedAt = toLocalInput(entry?.releasedAt ?? new Date().toISOString());
 		published = entry?.published ?? false;
 		contentHtml = entry?.contentHtml ?? '';
+		// New entries start as list; existing ones keep their format
+		format = entry?.format ?? 'list';
+		sections = $state.snapshot(entry?.sections ?? []) as ChangeSection[];
+		if (!entry && !sections.length) {
+			sections = [{ emoji: '', title: '', items: [{ kind: 'added', text: '', details: [] }] }];
+		}
+		preview = null;
 		errors = {};
 		snapshot = current();
 		open = true;
@@ -118,17 +175,10 @@
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		const parsed = changelogInput.safeParse({
-			version,
-			title,
-			type,
-			published,
-			contentHtml,
-			releasedAt: fromLocalInput(releasedAt)
-		});
+		const parsed = changelogInput.safeParse(formValues());
 		if (!parsed.success) {
 			errors = Object.fromEntries(
-				parsed.error.issues.map((i) => [String(i.path[0] ?? ''), i.message])
+				parsed.error.issues.map((i) => [String(i.path[0] ?? ''), issueText(i.path, i.message)])
 			);
 			return;
 		}
@@ -151,6 +201,28 @@
 			toast.error(errorText(e, 'Speichern fehlgeschlagen'));
 		} finally {
 			saving = false;
+		}
+	}
+
+	async function showPreview() {
+		const parsed = changelogInput.safeParse(formValues());
+		if (!parsed.success) {
+			errors = Object.fromEntries(
+				parsed.error.issues.map((i) => [String(i.path[0] ?? ''), issueText(i.path, i.message)])
+			);
+			toast.error('Für die Vorschau zuerst die markierten Felder ausfüllen');
+			return;
+		}
+		previewing = true;
+		try {
+			preview = await apiFetch<DiscordPayload>(`${API}/changelogs/discord-preview`, {
+				method: 'POST',
+				body: JSON.stringify(parsed.data)
+			});
+		} catch (e) {
+			toast.error(errorText(e, 'Vorschau fehlgeschlagen'));
+		} finally {
+			previewing = false;
 		}
 	}
 
@@ -235,16 +307,52 @@
 					<Input id="cl-date" type="datetime-local" bind:value={releasedAt} />
 				</FormField>
 			</div>
-			<FormField label="Text" id="cl-content" error={errors.contentHtml}>
-				<ContentEditor
-					id="cl-content"
-					label="Text des Eintrags"
-					bind:value={contentHtml}
-					ownerType="changelog"
-					ownerId={editing?.id ?? null}
-					minHeight="14rem"
-				/>
-			</FormField>
+			<div class="space-y-2">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<Label>Inhalt</Label>
+					<FormatTabs.Root
+						value={format}
+						onValueChange={(v) => {
+							format = v === 'text' ? 'text' : 'list';
+							preview = null;
+						}}
+					>
+						<FormatTabs.List>
+							<FormatTabs.Trigger value="list">Liste der Änderungen</FormatTabs.Trigger>
+							<FormatTabs.Trigger value="text">Freier Text</FormatTabs.Trigger>
+						</FormatTabs.List>
+					</FormatTabs.Root>
+				</div>
+				{#if format === 'list'}
+					<ChangeListEditor bind:sections error={errors.sections} />
+				{:else}
+					<FormField label="Text" id="cl-content" error={errors.contentHtml}>
+						<ContentEditor
+							id="cl-content"
+							label="Text des Eintrags"
+							bind:value={contentHtml}
+							ownerType="changelog"
+							ownerId={editing?.id ?? null}
+							minHeight="14rem"
+						/>
+					</FormField>
+				{/if}
+			</div>
+			<div class="space-y-2">
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={previewing}
+					onclick={showPreview}
+				>
+					<Eye class="size-4" />
+					{previewing ? 'Lädt …' : preview ? 'Vorschau aktualisieren' : 'Discord-Vorschau'}
+				</Button>
+				{#if preview}
+					<DiscordPreview payload={preview} />
+				{/if}
+			</div>
 			<div class="flex items-center gap-2">
 				<Switch id="cl-published" bind:checked={published} />
 				<Label for="cl-published">Veröffentlicht</Label>
