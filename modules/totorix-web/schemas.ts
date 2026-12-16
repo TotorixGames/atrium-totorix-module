@@ -134,7 +134,11 @@ export interface Changelog {
 	releasedAt: string;
 	published: boolean;
 	updatedAt: string;
+	/** Last time the entry was sent to Discord (admin only, not in the website API) */
+	discordSentAt: string | null;
 }
+
+export const discordSendInput = z.object({ mode: z.enum(['new', 'update']) });
 
 export interface Feature {
 	id: string;

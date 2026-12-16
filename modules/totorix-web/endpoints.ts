@@ -31,10 +31,12 @@ import {
 	savePost,
 	toPost
 } from './content';
+import { discordConfigured, sendChangelog } from './discord';
 import { db, imageResponse, imagesById, removeImageFiles, storeImage } from './files';
 import { runImport } from './import';
 import {
 	changelogInput,
+	discordSendInput,
 	featureInput,
 	IMAGE_OWNER_TYPES,
 	IMAGE_TYPES,
@@ -216,6 +218,34 @@ const adminEndpoints: AnyApiEndpoint[] = [
 		}
 	}),
 	defineEndpoint({
+		method: 'GET',
+		path: '/discord',
+		summary: 'Ob ein Discord-Webhook für den Changelog eingetragen ist',
+		tags,
+		permission: PERM.contentManage,
+		handler: async () => ({ configured: await discordConfigured() })
+	}),
+	defineEndpoint({
+		method: 'POST',
+		path: '/changelogs/:id/discord',
+		summary: 'Changelog-Eintrag an Discord senden oder die gesendete Nachricht aktualisieren',
+		description:
+			'`new` sendet eine neue Nachricht (mit Rollen-Ping, falls eingestellt), `update` bearbeitet die zuletzt gesendete.',
+		tags,
+		permission: PERM.contentManage,
+		rateLimit: { limit: 10, windowSec: 60 },
+		params: idParams,
+		body: discordSendInput,
+		handler: async ({ ctx, params, body }) => {
+			const result = await sendChangelog(params.id, body.mode);
+			await core.audit.logFromContext(ctx, 'totorix-web.changelog.discord_sent', {
+				target: params.id,
+				metadata: { mode: body.mode, messageId: result.messageId }
+			});
+			return result;
+		}
+	}),
+	defineEndpoint({
 		method: 'DELETE',
 		path: '/changelogs/:id',
 		summary: 'Changelog-Eintrag mit Bildern löschen',
@@ -372,7 +402,10 @@ const websiteEndpoints: AnyApiEndpoint[] = [
 		tags,
 		permission: PERM.websiteRead,
 		rateLimit: WEBSITE_LIMIT,
-		handler: () => db().transaction((tx) => listChangelogs(tx, true))
+		handler: async () => {
+			const entries = await db().transaction((tx) => listChangelogs(tx, true));
+			return entries.map(({ discordSentAt: _sent, ...entry }) => entry);
+		}
 	}),
 	defineEndpoint({
 		method: 'GET',

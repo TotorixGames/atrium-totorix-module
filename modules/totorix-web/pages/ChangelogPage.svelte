@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Send from '@lucide/svelte/icons/send';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -28,7 +30,14 @@
 		type ChangelogType
 	} from '../schemas';
 	import ContentEditor from './ContentEditor.svelte';
-	import { errorText, fieldErrors, formatDate, fromLocalInput, toLocalInput } from './helpers';
+	import {
+		errorText,
+		fieldErrors,
+		formatDate,
+		formatDateTime,
+		fromLocalInput,
+		toLocalInput
+	} from './helpers';
 	import Tabs from './Tabs.svelte';
 
 	let entries = $state<Changelog[]>([]);
@@ -47,6 +56,16 @@
 	let published = $state(false);
 	let contentHtml = $state('');
 
+	/** Discord: webhook configured? (null = unknown/loading) */
+	let discordReady = $state<boolean | null>(null);
+	let sending = $state(false);
+	let resendOpen = $state(false);
+
+	const current = () => JSON.stringify([version, title, type, releasedAt, published, contentHtml]);
+	let snapshot = $state('');
+	/** Discord gets the saved state: unsaved changes must be saved first */
+	const dirty = $derived(open && current() !== snapshot);
+
 	async function load() {
 		loading = true;
 		loadError = '';
@@ -59,7 +78,12 @@
 		}
 	}
 
-	onMount(load);
+	onMount(() => {
+		void load();
+		apiFetch<{ configured: boolean }>(`${API}/discord`)
+			.then((r) => (discordReady = r.configured))
+			.catch(() => (discordReady = false));
+	});
 
 	function edit(entry: Changelog | null) {
 		editing = entry;
@@ -70,7 +94,26 @@
 		published = entry?.published ?? false;
 		contentHtml = entry?.contentHtml ?? '';
 		errors = {};
+		snapshot = current();
 		open = true;
+	}
+
+	async function sendToDiscord(mode: 'new' | 'update') {
+		if (!editing) return;
+		sending = true;
+		try {
+			const result = await apiFetch<{ sentAt: string; images: number }>(
+				`${API}/changelogs/${editing.id}/discord`,
+				{ method: 'POST', body: JSON.stringify({ mode }) }
+			);
+			editing = { ...editing, discordSentAt: result.sentAt };
+			toast.success(mode === 'update' ? 'Discord-Nachricht aktualisiert' : 'An Discord gesendet');
+			await load();
+		} catch (e) {
+			toast.error(errorText(e, 'Senden an Discord fehlgeschlagen'));
+		} finally {
+			sending = false;
+		}
 	}
 
 	async function save(event: SubmitEvent) {
@@ -98,6 +141,11 @@
 			toast.success('Eintrag gespeichert');
 			open = false;
 			await load();
+			if (editing?.discordSentAt && discordReady) {
+				toast.info('Die Discord-Nachricht zeigt noch den alten Stand', {
+					description: 'Im Eintrag „Nachricht aktualisieren“ wählen.'
+				});
+			}
 		} catch (e) {
 			errors = fieldErrors(e);
 			toast.error(errorText(e, 'Speichern fehlgeschlagen'));
@@ -147,6 +195,7 @@
 							<span class="min-w-0 flex-1 truncate font-medium">{entry.title}</span>
 							<Badge variant="outline">{CHANGELOG_TYPE_LABELS[entry.type]}</Badge>
 							{#if !entry.published}<Badge variant="secondary">Entwurf</Badge>{/if}
+							{#if entry.discordSentAt}<Badge variant="outline">Discord</Badge>{/if}
 							<span class="text-sm text-muted-foreground">{formatDate(entry.releasedAt)}</span>
 						</button>
 					</li>
@@ -200,6 +249,56 @@
 				<Switch id="cl-published" bind:checked={published} />
 				<Label for="cl-published">Veröffentlicht</Label>
 			</div>
+			{#if editing}
+				<div class="space-y-2 rounded-md border p-3">
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="font-medium">Discord</span>
+						<span class="text-sm text-muted-foreground">
+							{editing.discordSentAt
+								? `Zuletzt gesendet am ${formatDateTime(editing.discordSentAt)}`
+								: 'Noch nicht gesendet'}
+						</span>
+						<div class="flex flex-wrap gap-2 sm:ml-auto">
+							{#if editing.discordSentAt}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={sending || dirty || !discordReady || !editing.published}
+									onclick={() => sendToDiscord('update')}
+								>
+									<RefreshCw class="size-4" /> Nachricht aktualisieren
+								</Button>
+							{/if}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								disabled={sending || dirty || !discordReady || !editing.published}
+								onclick={() =>
+									editing?.discordSentAt ? (resendOpen = true) : sendToDiscord('new')}
+							>
+								<Send class="size-4" />
+								{sending ? 'Sendet …' : editing.discordSentAt ? 'Neu senden' : 'An Discord senden'}
+							</Button>
+						</div>
+					</div>
+					{#if discordReady === false}
+						<p class="text-sm text-muted-foreground">
+							Kein Webhook eingetragen: Administration → Einstellungen → Module → Website &amp;
+							Store.
+						</p>
+					{:else if !editing.published}
+						<p class="text-sm text-muted-foreground">
+							Nur veröffentlichte Einträge können gesendet werden.
+						</p>
+					{:else if dirty}
+						<p class="text-sm text-muted-foreground">
+							Gesendet wird der gespeicherte Stand: Änderungen zuerst speichern.
+						</p>
+					{/if}
+				</div>
+			{/if}
 			<Dialog.Footer class="gap-2">
 				{#if editing}
 					<Button
@@ -223,4 +322,12 @@
 	confirmLabel="Löschen"
 	destructive
 	onconfirm={remove}
+/>
+
+<ConfirmDialog
+	bind:open={resendOpen}
+	title="Neue Discord-Nachricht senden?"
+	description="Der Eintrag wurde schon gesendet. Eine neue Nachricht erscheint zusätzlich (mit Rollen-Ping, falls eingestellt). Um nur den Text zu korrigieren, „Nachricht aktualisieren“ wählen."
+	confirmLabel="Neu senden"
+	onconfirm={() => sendToDiscord('new')}
 />

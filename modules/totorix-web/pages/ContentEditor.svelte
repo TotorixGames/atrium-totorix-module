@@ -27,7 +27,8 @@
 	} = $props();
 
 	/** Tables and code blocks get lost in the editor: start such texts in HTML mode */
-	let html = $state(/<(table|pre)\b/i.test(value));
+	const startInHtml = /<(table|pre)\b/i.test(value);
+	let html = $state(startInHtml);
 
 	/**
 	 * The editor's image extension only reads `<img>` with `src` – stored texts have only `data-image-id`, the images
@@ -38,7 +39,7 @@
 			/<img\b(?![^>]*\bsrc=)([^>]*\bdata-image-id="([0-9a-f-]{36})")/gi,
 			(_m, rest, id) => `<img src="${imageSrc(id)}"${rest}`
 		);
-	if (!html) value = withSrc(value);
+	if (!startInHtml) value = withSrc(value);
 
 	function toggle() {
 		if (html) value = withSrc(value);

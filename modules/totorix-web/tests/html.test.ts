@@ -3,7 +3,10 @@ import { contentImageIds, sanitizeContent } from '../html';
 
 const A = '0b5a8a1e-0c1f-4c43-9f53-1c2b3d4e5f60';
 const B = '9f0e1d2c-3b4a-4596-8877-665544332211';
-const only = (...ids: string[]) => (id: string) => ids.includes(id);
+const only =
+	(...ids: string[]) =>
+	(id: string) =>
+		ids.includes(id);
 
 describe('sanitizeContent', () => {
 	it('keeps formatting, tables and code from the old Pocketbase texts', () => {

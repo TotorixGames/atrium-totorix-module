@@ -45,7 +45,8 @@ export function toChangelog(r: Row): Changelog {
 		type: String(r.type) as ChangelogType,
 		releasedAt: iso(r.released_at),
 		published: Boolean(r.published),
-		updatedAt: iso(r.updated_at)
+		updatedAt: iso(r.updated_at),
+		discordSentAt: r.discord_sent_at ? iso(r.discord_sent_at) : null
 	};
 }
 

@@ -1,7 +1,9 @@
 import { defineModule, manifestFromPackage } from '$lib/sdk/server';
 import pkg from './atrium-module.json';
 import { endpoints } from './endpoints';
+import { discordSettings } from './discord';
 import m0001 from './migrations/0001_init.sql?raw';
+import m0002 from './migrations/0002_discord.sql?raw';
 import { PERM } from './schemas';
 
 export default defineModule({
@@ -35,6 +37,10 @@ export default defineModule({
 			}
 		]
 	},
-	migrations: [{ name: '0001_init', sql: m0001 }],
+	migrations: [
+		{ name: '0001_init', sql: m0001 },
+		{ name: '0002_discord', sql: m0002 }
+	],
+	settings: discordSettings,
 	endpoints
 });
