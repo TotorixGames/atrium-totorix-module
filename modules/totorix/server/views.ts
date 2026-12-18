@@ -379,9 +379,9 @@ export async function playerModeration(id: string) {
 	};
 }
 
-/** Server-weite Daten: Ränge, Warps, Events, Steuerkasse, Geldmenge, LuckPerms-Log. */
+/** Server-weite Daten: Ränge, Warps, Events, LuckPerms-Log (Geld steht unter economy()). */
 export async function server() {
-	const [groups, warps, events, tax, [money], log] = await Promise.all([
+	const [groups, warps, events, log] = await Promise.all([
 		safe(plugin`select g.name,
 				(select count(*)::int from luckperms_players p where p.primary_group = g.name) as primary,
 				(select count(distinct uuid)::int from luckperms_user_permissions u where u.permission = 'group.' || g.name and u.value) as members,
@@ -391,14 +391,6 @@ export async function server() {
 		safe(
 			plugin`select module_key, title, enabled, start_at, end_at, finalized_at from events_competition order by start_at desc`
 		),
-		safe(plugin`select balance, (select count(*)::int from economy_tax_transactions) as buchungen,
-				(select sum(tax_amount)::float8 from economy_tax_transactions where created_at > now() - interval '7 days') as woche, updated_at
-			from economy_tax_account`),
-		plugin`select
-			(select sum(balance)::float8 from economy_balances) as coins,
-			(select sum(balance)::float8 from eco_gems_balances) as gems,
-			(select sum(balance)::float8 from eco_rep_balances) as rep,
-			(select sum(balance)::float8 from abilities_skillpoints_balances) as sp`,
 		safe(
 			plugin`select id, time, actor_uuid, actor_name, type, acted_uuid, acted_name, action from luckperms_actions order by id desc limit 200`
 		)
@@ -419,8 +411,6 @@ export async function server() {
 				};
 			}) ?? null,
 		events,
-		tax,
-		money,
 		log
 	};
 }
@@ -463,6 +453,61 @@ const CURRENCIES = {
 		bal: 'abilities_skillpoints_balances'
 	}
 } as const;
+
+/**
+ * Wirtschaft einer Währung (c): Geldmenge aller Währungen, Verlauf der Geldmenge (365 Tage), Verteilung nach
+ * Größenklassen (Zehnerpotenzen), reichste Spieler, Quellen und Senken der letzten 30 Tage, Steuerkasse.
+ */
+export async function economy(url: Q) {
+	const c = (url.get('c') ?? 'coins') as keyof typeof CURRENCIES;
+	const cur = CURRENCIES[c] ?? CURRENCIES.coins;
+	const logs = plugin(cur.logs),
+		balT = plugin(cur.bal);
+	const [[money], [stats], brackets, top, buckets, flows, tax] = await Promise.all([
+		plugin`select
+			(select sum(balance)::float8 from economy_balances) as coins,
+			(select sum(balance)::float8 from eco_gems_balances) as gems,
+			(select sum(balance)::float8 from eco_rep_balances) as rep,
+			(select sum(balance)::float8 from abilities_skillpoints_balances) as sp`,
+		// ntile(100): Perzentil-Gruppe je Konto, 1 = reichstes Prozent.
+		plugin`with r as (select balance, ntile(100) over (order by balance desc) as pct from ${balT} where balance > 0)
+			select count(*)::int as holders, percentile_cont(0.5) within group (order by balance)::float8 as median,
+				(sum(balance) filter (where pct = 1) / nullif(sum(balance), 0))::float8 as top1,
+				(sum(balance) filter (where pct <= 10) / nullif(sum(balance), 0))::float8 as top10
+			from r`,
+		// k = Zehnerpotenz des Kontostands (−1 = unter 1, 6 = ab 1 Mio.)
+		plugin`select case when balance < 1 then -1 else least(floor(log(balance::float8))::int, 6) end as k,
+				count(*)::int as n, sum(balance)::float8 as sum
+			from ${balT} group by 1 order by 1`,
+		plugin`select b.uuid, o.name, b.balance::float8 as balance from ${balT} b
+			left join player_srv_offline_players o on o.player_id = b.uuid order by b.balance desc limit 10`,
+		plugin`select date_trunc('day', created_at, 'Europe/Berlin') as t, sum(relative_change)::float8 as d, count(*)::int as n
+			from ${logs} where created_at > now() - interval '365 days' group by 1 order by 1`,
+		plugin`select reason, count(*)::int as n, sum(relative_change)::float8 as sum from ${logs}
+			where created_at > now() - interval '30 days' group by 1 order by abs(sum(relative_change)) desc limit 24`,
+		safe(plugin`select balance::float8 as balance, (select count(*)::int from economy_tax_transactions) as buchungen,
+				(select sum(tax_amount)::float8 from economy_tax_transactions where created_at > now() - interval '7 days') as woche, updated_at
+			from economy_tax_account`)
+	]);
+	// Rückwärts vom heutigen Stand wie beim Spieler: Stand am Tagesende = heute minus alle späteren Änderungen.
+	const supply = (money?.[c] as number | null) ?? 0;
+	let run = supply - buckets.reduce((a, b) => a + b.d, 0);
+	const points = buckets.map((b) => ({ t: b.t as Date, v: (run += b.d), n: b.n as number }));
+	const bundles = await bundlesOf(flows.map((r) => r.reason));
+	return {
+		c,
+		label: cur.label,
+		currencies: Object.entries(CURRENCIES).map(([k, v]) => ({ k, label: v.label })),
+		money,
+		supply,
+		stats,
+		brackets,
+		top,
+		points,
+		flows: flows.map((r) => ({ ...r, bundle: bundles[r.reason ?? ''] ?? null })),
+		tax: tax?.[0] ?? null
+	};
+}
 
 export async function playerTransactions(id: string, url: Q) {
 	const c = (url.get('c') ?? 'coins') as keyof typeof CURRENCIES;

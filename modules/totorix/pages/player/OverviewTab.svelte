@@ -18,6 +18,7 @@
 	import HourHeatmap from '../components/HourHeatmap.svelte';
 	import HeatLegend from '../components/HeatLegend.svelte';
 	import View from '../components/View.svelte';
+	import LineChart from '../components/LineChart.svelte';
 
 	let { player }: { player: Row } = $props();
 	const PTYPE = ['Ban', 'Mute', 'Warn', 'Kick'];
@@ -39,6 +40,22 @@
 				</div>
 			{/each}
 		</div>
+
+		<!-- Eigener View: der Verlauf lädt parallel und hält die Übersicht nicht auf. -->
+		<View api="/players/{player.id}/transactions?c=coins" query={false}>
+			{#snippet children(tx: Row)}
+				<div class="mb-6 rounded-xl border bg-card p-5">
+					<div class="mb-3 flex items-baseline justify-between gap-3">
+						<h2 class="font-semibold">Kontostand-Verlauf Coins</h2>
+						<a
+							class="text-sm text-muted-foreground hover:text-foreground"
+							href={playerHref(player.id, 'transactions')}>Alle Währungen & Buchungen →</a
+						>
+					</div>
+					<LineChart points={tx.points} label="Coins" hourly={tx.hourly} />
+				</div>
+			{/snippet}
+		</View>
 
 		<div class="grid gap-6 lg:grid-cols-[3fr_2fr]">
 			<div class="overflow-hidden rounded-xl border bg-card">

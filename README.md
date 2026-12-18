@@ -9,7 +9,7 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
 - **Übersicht**: online, aktiv (24h), neue Spieler, aktive Strafen, letzte Strafen, Crates & Tebex
 - **Spieler-Explorer**: Suche, Sortierung, Rang, Spielzeit, Coins, Aktivitätsstreifen, Markierung aktiver Strafen
 - **Spieler** mit Kopfzeile (Status, Spielzeit, Erster Join, Zuletzt, alle Kontostände) und Reitern:
-  - *Übersicht*: Kurzprofil (Spielzeit 7/30 Tage, aktive Tage, Sessions, Ø Session, Lieblingsserver, IPs, Tebex-Summe),
+  - *Übersicht*: Kontostand-Verlauf Coins, Kurzprofil (Spielzeit 7/30 Tage, aktive Tage, Sessions, Ø Session, Lieblingsserver, IPs, Tebex-Summe),
     Skin, frühere Namen, Accounts mit gleicher IP, Aktivitätskalender, Wochentag × Stunde, Strafen, Tebex-Bestellungen
   - *Moderation*: erhaltene und vergebene Strafen, LuckPerms-Rang-/Rechte-Verlauf und direkte Rechte (mit Ablauf),
     Chat-Nachrichten des Spielers, HuskSync-Inventar-Snapshots.
@@ -24,7 +24,9 @@ Modul für [Kalypzo Atrium](https://github.com/KalypzoSolutions/kalypzo-atrium):
 - **Für alle verständlich**: technische Werte (Shop-Gründe, LuckPerms-Befehle, Belohnungs-IDs, Status) erscheinen in
   Klartext, jeder Bereich und Spieler-Reiter erklärt sich in einem Satz, die Seite **Hilfe** beschreibt typische
   Support-Aufgaben und Begriffe. Der Schalter **Technische Details** zeigt zusätzlich die Rohwerte für Entwickler.
-- **Server**: Ränge mit Mitgliederzahl, Warps, Events, Steuerkasse, Geldmenge im Umlauf, LuckPerms-Log.
+- **Wirtschaft** (je Währung): Geldmenge und Steuerkasse, Verlauf der Geldmenge (365 Tage), Verteilung nach
+  Kontostand-Stufen (Median, Anteil der reichsten 1 %/10 %), reichste Spieler, Quellen und Senken der letzten 30 Tage.
+- **Server**: Ränge mit Mitgliederzahl, Warps, Events, LuckPerms-Log.
 - **Chat**, **Strafen**, **Crates**, **Item-Preise**, **Suche** über alle IDs (Namen, UUIDs auch ohne Bindestriche,
   Grant-IDs, `tbx-…`, Session-/Strafen-Nummern, Payload-Schnipsel) und Hover-Vorschau
 - Spieler und IDs sind auch über die **Atrium-Suche (Strg+K)** zu finden.
