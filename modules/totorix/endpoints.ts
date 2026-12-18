@@ -132,9 +132,8 @@ export const endpoints: AnyApiEndpoint[] = [
 	view('/chat', 'Chat-Verlauf (before/after/at, server, events)', v.chat),
 	view('/crates', 'Crates: Verteilung, letzte Openings, offene Schlüssel', () => v.crates()),
 	view('/items', 'Item-Preise, Verzauberungen, Meistverkauft', () => v.items()),
-	view('/server', 'Server: Ränge, Warps, Events, Steuern, Geldmenge, LuckPerms-Log', () =>
-		v.server()
-	),
+	view('/server', 'Server: Ränge, Warps, Events, LuckPerms-Log', () => v.server()),
+	view('/economy', 'Wirtschaft: Geldmenge, Verlauf, Verteilung, Quellen/Senken (c)', v.economy),
 	view('/log', 'Gesamt-Log um einen Zeitpunkt (t, player, src)', v.log),
 	view('/punishments', 'Strafen (active, p)', v.punishments),
 	view('/search', 'Suche über alle IDs (q, all)', v.searchPage),

@@ -15,6 +15,7 @@
 	const tabs = [
 		{ label: 'Übersicht', href: BASE, icon: 'layout-dashboard' },
 		{ label: 'Spieler', href: `${BASE}/players`, icon: 'users' },
+		{ label: 'Wirtschaft', href: `${BASE}/economy`, icon: 'chart-bar' },
 		{ label: 'Chat', href: `${BASE}/chat`, icon: 'mail' },
 		{ label: 'Log', href: `${BASE}/log`, icon: 'history' },
 		{ label: 'Strafen', href: `${BASE}/punishments`, icon: 'shield' },
